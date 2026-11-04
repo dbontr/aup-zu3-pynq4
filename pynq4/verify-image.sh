@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# This checks disk contents. It cannot establish hardware boot compatibility.
+if (( EUID != 0 )) || (( $# != 2 )); then
+  echo "Usage (as root): verify-image.sh <raw-sd-image.img> {4GB|8GB}" >&2
+  exit 2
+fi
+image=$(realpath -e -- "$1")
+board=$2
+case "$board" in
+  4GB|8GB) ;;
+  *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
+esac
+for tool in python3 mount umount fdtget flock; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
+done
+
+# Loop partition mappings can conflict if images are checked concurrently.
+exec 9>/run/aup-zu3-image-verify.lock
+flock -x 9
+
+offsets=$(python3 - "$image" <<'PY'
+import os
+import struct
+import sys
+
+path = sys.argv[1]
+with open(path, "rb") as stream:
+    mbr = stream.read(512)
+if len(mbr) != 512 or mbr[510:512] != b"\x55\xaa":
+    sys.exit("Invalid MBR signature")
+parts = []
+for index in range(2):
+    entry = 446 + 16 * index
+    kind = mbr[entry + 4]
+    start, count = struct.unpack_from("<II", mbr, entry + 8)
+    if not start or not count:
+        sys.exit("Missing SD partition")
+    if (start + count) * 512 > os.path.getsize(path):
+        sys.exit("Partition extends beyond image")
+    parts.append((kind, start, count))
+if parts[0][0] not in (0x0b, 0x0c) or parts[1][0] != 0x83:
+    sys.exit("Expected FAT32 boot and Linux root partitions")
+if parts[0][1] + parts[0][2] > parts[1][1]:
+    sys.exit("Partitions overlap")
+print(parts[0][1] * 512, parts[1][1] * 512)
+PY
+)
+read -r boot_offset root_offset <<< "$offsets"
+
+scratch=$(mktemp -d /tmp/aup-zu3-image-check.XXXXXXXX)
+mkdir "$scratch/boot" "$scratch/root"
+cleanup() {
+  mountpoint -q "$scratch/root" && umount "$scratch/root" || true
+  mountpoint -q "$scratch/boot" && umount "$scratch/boot" || true
+  rmdir "$scratch/boot" "$scratch/root" "$scratch" 2>/dev/null || true
+}
+trap cleanup EXIT
+mount -t vfat -o ro,loop,offset="$boot_offset" "$image" "$scratch/boot"
+
+boot="$scratch/boot"
+root="$scratch/root"
+for file in BOOT.BIN Image system.dtb extlinux/extlinux.conf; do
+  [[ -s "$boot/$file" ]] || { echo "FAIL: missing boot file $file" >&2; exit 1; }
+done
+grep -q 'kernel /Image' "$boot/extlinux/extlinux.conf"
+grep -q 'fdt /system.dtb' "$boot/extlinux/extlinux.conf"
+printf 'PASS: FAT32 boot contents\n'
+
+found=$(fdtget -t s "$boot/system.dtb" /chosen pynq_board)
+[[ "$found" == "AUP-ZU3-$board" ]] || {
+  echo "FAIL: device tree selects $found, expected AUP-ZU3-$board" >&2
+  exit 1
+}
+bank=$(fdtget -t x "$boot/system.dtb" /memory@800000000 reg)
+case "$board:$bank" in
+  "4GB:8 0 0 80000000"|"8GB:8 0 1 80000000") ;;
+  *) echo "FAIL: unexpected high DDR bank: $bank" >&2; exit 1 ;;
+esac
+printf 'PASS: device-tree board identifier and DDR bank sizing\n'
+
+# Check the other partition after unmounting FAT to avoid overlapping loop mappings.
+umount "$scratch/boot"
+mount -t ext4 -o ro,noload,loop,offset="$root_offset" "$image" "$scratch/root"
+printf 'PASS: Linux root filesystem readable\n'
+
+metadata=( "$root"/usr/local/share/pynq-venv/lib/python*/site-packages/pynq-4.0.0.dist-info/METADATA )
+[[ -f "${metadata[0]}" ]] || {
+  echo "FAIL: PYNQ 4.0.0 Python package is absent" >&2
+  exit 1
+}
+printf 'PASS: PYNQ 4.0.0 userspace package\n'
+
+overlay="$root/usr/local/share/pynq-venv/lib/python3.12/site-packages/pynq/overlays/base"
+for name in base.bit base.hwh base.dtbo base.py __init__.py; do
+  [[ -s "$overlay/$name" ]] || {
+    echo "FAIL: required AUP-ZU3 overlay component $name is absent" >&2
+    exit 1
+  }
+done
+[[ -d "$root/home/xilinx/jupyter_notebooks/base" ]] || {
+  echo "FAIL: AUP-ZU3 example notebooks are absent" >&2
+  exit 1
+}
+printf 'PASS: AUP-ZU3 base overlay, Python driver and example notebooks\n'
+
+for service in jupyter.service usbgadget.service; do
+  [[ -L "$root/etc/systemd/system/basic.target.wants/$service" ]] || {
+    echo "FAIL: $service is not enabled" >&2
+    exit 1
+  }
+done
+[[ -x "$root/usr/local/bin/usbgadget" ]] || {
+  echo "FAIL: USB gadget initialization is missing" >&2
+  exit 1
+}
+grep -q '^INTERFACESv4="usb0"' "$root/etc/default/isc-dhcp-server"
+printf 'PASS: Jupyter and USB gadget startup configuration\n'
+echo "STATIC_IMAGE_CHECK=PASS"

@@ -1,0 +1,5 @@
+*
+!Dockerfile
+!load-env.sh
+!verify-env.sh
+!install-petalinux.sh

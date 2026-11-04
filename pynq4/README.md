@@ -1,0 +1,178 @@
+# AUP-ZU3 PYNQ 4 board definitions and image assembly
+
+This directory generates separate EDF board definitions and assembles PYNQ 4.0 SD-card images for the AUP-ZU3 4 GB and 8 GB configurations. It uses the EDF-generated Linux images and the matching AMD AUP-ZU3 vendor overlay assets. It does not generate the Vivado hardware platform or replace the EDF image build.
+
+## Pinned sources
+
+- PYNQ v4.0.0: `d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f`
+- AMD AUP-ZU3: `4a12dc86e310c696c6466fd96bcb971f76b957c7`
+- EDF manifest: `amd-edf-rel-v25.11.1`
+- Vivado/Vitis: 2025.2
+
+Run from a workspace containing those exact source revisions:
+
+```sh
+bash prepare-boards.sh "$PYNQ_SOURCE" "$AUP_ZU3_SOURCE" "$PYNQ_SOURCE/boards"
+```
+
+The resulting `AUP-ZU3-4GB` and `AUP-ZU3-8GB` directories each contain a `.spec`, `edf.env`, and `edf_bsp/board.dtsi`.
+
+The AUP-ZU3 vendor device tree uses PHY constants from Linux `dt-bindings/phy/phy.h`, but the standalone EDF compiler does not have that header in its include path. The generator preserves the binding values (USB3 = 4; DisplayPort = 6) as numeric device-tree cells instead of introducing an unavailable include.
+
+## Produced images
+
+The 4 GB and 8 GB PYNQ 4.0.0 images were built separately on Jupiter using Vivado/Vitis 2025.2 and EDF, and were retained as compressed files in private artifact store. Both image builds exited successfully. The raw images have valid MBR layouts with FAT32 boot partitions and Linux root partitions; each variant has distinct XSA, BOOT.BIN, device tree and image hashes.
+
+| Variant | Raw image | Compressed SHA-256 | Artifact availability |
+| --- | --- | --- | --- |
+| 4 GB | `AUP-ZU3-4GB-4.0.0.img` | `0c6afbdaa79fa06d8dd462c73395f57e7be692130777970df834df7da4bd3d5b` | `9a9f2cca8c0a4ab7b51875e4e44f1d1c` |
+| 8 GB | `AUP-ZU3-8GB-4.0.0.img` | `76f7e2532b599d9ddba87df0e5abb1df852844b2bfa8f9ce0bc0459e911918f6` | `829edfb4c11a4f60b7d63a9983fd6d3a` |
+
+The [image manifest](IMAGE-MANIFEST.json) records exact source revisions, sizes, checksums, XSA DDR parameters, partition geometry, and supporting logs. It is a build acceptance record, not a claim of physical compatibility. Each image still requires SD-card boot, serial output, Linux memory discovery, DDR stress tests, and peripheral verification on its matching physical board. Continue to retain the official PYNQ 3.1.1 images as fallback until those tests succeed.
+
+## Board overlay and SD-image assembly
+
+The EDF images alone do not include the AUP-ZU3 base programmable-logic
+overlay. The official AMD PYNQ 3.1.1 board images contain a board-specific
+`base.bit`, `base.hwh`, `base.dtbo`, and Python driver generated with
+Vivado 2024.1. The assembly tool imports the matching files and the board
+example notebooks into the PYNQ 4.0 Python 3.12 environment without modifying
+the bootloader, kernel, or original image.
+
+Obtain the [official AUP-ZU3 3.1.1 images](https://www.pynq.io/) for both
+memory configurations. Unpack each image and run the assembler against the
+corresponding PYNQ 4 EDF output:
+
+```sh
+unzip -p AUP-ZU3-3.1.1-8gb.zip AUP-ZU3-3.1.1-8gb.img > vendor-8gb.img
+sudo bash assemble-image.sh 8GB vendor-8gb.img \
+  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img
+
+unzip -p AUP-ZU3-3.1.1-4gb.zip AUP-ZU3-3.1.1-4gb.img > vendor-4gb.img
+sudo bash assemble-image.sh 4GB vendor-4gb.img \
+  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img
+```
+
+The assembler requires root permissions to mount the disk images. It
+checks both MBR partition tables, verifies pinned SHA-256 digests of the
+manufacturer's variant-specific bitstream and hardware metadata, copies
+to a distinct output path, and invokes the static image verifier. A failure
+does not overwrite the source images.
+
+The assembled images are retained outside this repository. The sanitized image manifest records checksums and build provenance without private artifact identifiers.
+The images include
+the board overlay and example notebooks. Neither image has passed a
+physical boot test. The 4 GB configuration remains hardware-untested
+until a compatible board is available.
+
+The manufacturer overlay is built with Vivado 2024.1, while the boot
+and Linux stack come from PYNQ 4.0/EDF 2025.2. Physical validation
+must establish that this combination initializes DDR, loads the FPGA,
+and exposes the expected GPIO, audio, camera, and expansion peripherals.
+A successful static verification is not evidence of hardware compatibility.
+
+## 8 GB CMA configuration
+
+The 8 GB board has approximately 2 GiB of low DDR below the 4 GiB
+address boundary and an additional 6 GiB high-DDR bank beginning at
+physical address `0x800000000`. Reserving 2 GiB of contiguous memory
+in the low bank would leave insufficient space for the kernel and
+ordinary allocations. A 2 GiB global CMA pool can instead be requested
+from the high DDR bank, subject to the DMA masters' addressing support.
+
+After assembling the **8 GB** SD image, create a separate working
+copy and configure the kernel's CMA boot argument:
+
+```sh
+cp AUP-ZU3-8GB-4.0.0-overlay-candidate.img AUP-ZU3-8GB-cma2g.img
+sudo bash configure-cma.sh AUP-ZU3-8GB-cma2g.img
+sudo bash verify-image.sh AUP-ZU3-8GB-cma2g.img 8GB
+```
+
+The configurator validates the DDR geometry and edits only the
+`/chosen/bootargs` property of `system.dtb` in the FAT32 boot
+partition. It preserves the existing kernel arguments and appends:
+
+```text
+cma=2048M@0x800000000-0x900000000
+```
+
+The bootloader, kernel, and root filesystem remain unchanged. The script
+refuses an unexpected board type, a conflicting CMA option, or a boot
+configuration with another reserved-memory mechanism. This request is
+not proof that the kernel allocated the pool.
+
+Once Linux starts, check `/proc/cmdline`, `dmesg | grep -i cma`, and
+`grep -i cma /proc/meminfo`. `CmaTotal` should report 2,097,152 KiB
+if the full 2 GiB pool was reserved. The board's DDR and programmable
+logic still require tests that use real DMA buffers.
+
+Only AXI masters with high-DDR/64-bit addressing support can access
+this reserved memory. Many PL DMA cores default to 32-bit addresses;
+a 2 GiB high-DDR CMA pool is not a guarantee that these IP blocks can
+perform DMA. Validate the address map of every intended DMA engine.
+AMD's [EDF CMA procedure](https://edf.docs.amd.com/en/latest/ref/frequently-asked-questions-on-amd-edf.html)
+and [Zynq UltraScale+ PL master guidance](https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842169/Zynq%2BUltraScale%2BPL%2BMasters/)
+describe these constraints.
+
+## Hardware inputs and verification
+
+Each variant requires a distinct Vivado 2025.2 hardware export at `base/base.xsa`. The AMD hardware Tcl targets Vivado 2024.1 and must be reviewed and retested for 2025.2; removing its version check alone does not establish hardware compatibility.
+
+Verify the PS DDR settings in each XSA before building:
+
+| Variant | `PSU__DDRC__DRAM_WIDTH` | `PSU__DDRC__BG_ADDR_COUNT` |
+| --- | --- | --- |
+| 4 GB | `16 Bits` | `1` |
+| 8 GB | `8 Bits` | `2` |
+
+Verify high DDR bank sizes and generated device-tree memory mappings against the corresponding board before accepting boot artifacts. The EDF build does not include the programmable-logic overlay; it must be packaged by the assembly step. Preserve PYNQ 3.1.1 as the fallback image until physical board testing passes.
+
+Use the existing PYNQ 4 `sdbuild/README.md` for Docker/EDF image-building commands. A normal rebuild invalidates the device-tree/boot shared state; do not skip that invalidation after editing `board.dtsi`, or BitBake may reuse a stale compiled tree.
+
+## Release acceptance
+
+A successful EDF image build is a packaging result, not a hardware boot test.
+Run these gates on **both** AUP-ZU3 variants before distributing an image as
+board-validated.
+
+1. Run the read-only image check on the Ubuntu build guest, with
+   `python3`, `mount`, and `fdtget` from the `device-tree-compiler` package:
+
+   ```sh
+   sudo bash verify-image.sh AUP-ZU3-4GB-4.0.0-overlay-candidate.img 4GB
+   sudo bash verify-image.sh AUP-ZU3-8GB-4.0.0-overlay-candidate.img 8GB
+   ```
+
+   This verifies the FAT and ext4 partitions, required EDF boot files,
+   PYNQ 4.0.0 userspace, memory-specific device-tree mapping,
+   the complete base overlay and board notebooks, and enabled Jupyter
+   and USB gadget startup services. It rejects a boot-only image
+   without the AUP-ZU3 base overlay. It does not modify the source images.
+
+2. Write each raw image to a separate 16 GB or larger microSD card.
+   Set the physical board's BOOT switch to SD. Use a supply providing
+   9 V / 3 A to the power input. Connect its **PROG UART** USB-C port
+   to the test host and capture the serial console at 115200, 8N1.
+   See the [AUP-ZU3 getting-started guide](https://xilinx.github.io/AUP-ZU3/getting_started.html).
+   Keep UART logs for each cold boot and record the board's memory marking.
+
+3. Confirm that FSBL, PMU firmware, TF-A, U-Boot, and Linux progress
+   without errors. Use the running PYNQ 4.0 Python environment to validate
+   hardware:
+
+   ```sh
+   /usr/local/share/pynq-venv/bin/python verify-board.py 4GB
+   # Run 8GB on the separate 8 GB board.
+   ```
+
+   The runtime test checks board identity, Linux DDR capacity, installed
+   PYNQ 4.0.0, and successful FPGA programming of the base overlay.
+   It must execute on the actual board, not the build host.
+
+4. Test JupyterLab access, FPGA GPIO and board peripherals, memory
+   stability under load, and at least three independent cold boots per
+   memory variant. Archive the UART logs and test outcomes alongside the
+   image checksums.
+
+A release is **unverified** if a required hardware test has not been run or a gate fails. A nonempty `BOOT.BIN`, a successful EDF build, and the presence of the base overlay are necessary offline checks, but none can substitute for physical verification. The original EDF images omit the base overlay; only the assembled candidates satisfy the static image gates.

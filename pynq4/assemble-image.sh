@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Assemble a board-specific PYNQ 4 SD image using verified AMD AUP-ZU3 assets.
+if (( EUID != 0 || $# != 4 )); then
+  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img>" >&2
+  exit 2
+fi
+variant=$1
+case "$variant" in
+  4GB)
+    expected_bit=048d2d718359ecf8751e420d68059388eac972b487f76d778a674009998a32bb
+    expected_hwh=3b6242829bc6067996ce7a0c846516d2a13b1ddec7c3b75fddc2d695dbb8778e
+    ;;
+  8GB)
+    expected_bit=e7873ab6de3feb172129dc24076622bd672e3ad1f371a2ac44936598cc98c519
+    expected_hwh=ba3738afaac317870c3e5a80ddb2f0cfb847b0ae7cc8b48ff9e743041e20069c
+    ;;
+  *) echo "Unsupported memory variant: $variant" >&2; exit 2 ;;
+esac
+vendor=$(realpath -e -- "$2")
+base=$(realpath -e -- "$3")
+output=$(realpath -m -- "$4")
+[[ -f "$vendor" && -f "$base" ]] || exit 2
+[[ ! -e "$output" && ! -L "$output" ]] || { echo "Output exists" >&2; exit 2; }
+[[ "$vendor" != "$base" && "$vendor" != "$output" && "$base" != "$output" ]] || exit 2
+out_dir=$(dirname -- "$output")
+[[ -d "$out_dir" ]] || exit 2
+for tool in python3 cp mount umount mountpoint sha256sum flock fdtget; do
+  command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
+done
+
+root_offset() {
+  python3 - "$1" <<'PY'
+import os, struct, sys
+path = sys.argv[1]
+with open(path, 'rb') as f:
+    mbr = f.read(512)
+if len(mbr) != 512 or mbr[510:512] != b'\x55\xaa':
+    sys.exit("Bad disk image MBR")
+parts = []
+for index in (0, 1):
+    p = 446 + 16 * index
+    kind = mbr[p + 4]
+    start, length = struct.unpack_from('<II', mbr, p + 8)
+    if not start or not length or (start + length) * 512 > os.path.getsize(path):
+        sys.exit("Bad disk partition")
+    parts.append((kind, start, length))
+if parts[0][0] not in (0x0b, 0x0c) or parts[1][0] != 0x83:
+    sys.exit("Expected FAT32 boot and ext4 Linux partitions")
+if parts[0][1] + parts[0][2] > parts[1][1]:
+    sys.exit("Overlapping partitions")
+print(parts[1][1] * 512)
+PY
+}
+
+exec 9>/run/aup-zu3-image-assemble.lock
+flock -x 9
+free_bytes=$(df -B1 --output=avail "$out_dir" | tail -n 1)
+source_bytes=$(stat -c '%s' "$base")
+(( free_bytes > source_bytes + 1073741824 )) || {
+  echo "Not enough free disk space to assemble the SD image" >&2
+  exit 1
+}
+vendor_offset=$(root_offset "$vendor")
+base_offset=$(root_offset "$base")
+scratch=$(mktemp -d /tmp/aup-zu3-assemble.XXXXXXXX)
+mkdir "$scratch/vendor" "$scratch/target"
+created=0
+success=0
+cleanup() {
+  mountpoint -q "$scratch/target" && umount "$scratch/target" || true
+  mountpoint -q "$scratch/vendor" && umount "$scratch/vendor" || true
+  rmdir "$scratch/target" "$scratch/vendor" "$scratch" 2>/dev/null || true
+  if (( created && !success )); then rm -f -- "$output"; fi
+}
+trap cleanup EXIT
+
+mount -t ext4 -o ro,noload,loop,offset="$vendor_offset" "$vendor" "$scratch/vendor"
+asset="$scratch/vendor/usr/local/share/pynq-venv/lib/python3.10/site-packages/pynq/overlays/base"
+for file in base.bit base.hwh base.dtbo base.py __init__.py; do
+  [[ -s "$asset/$file" ]] || { echo "Missing vendor overlay: $file" >&2; exit 1; }
+done
+[[ "$(sha256sum "$asset/base.bit" | cut -d ' ' -f1)" == "$expected_bit" ]] || {
+  echo "Vendor bitstream does not match the requested DDR variant" >&2; exit 1;
+}
+[[ "$(sha256sum "$asset/base.hwh" | cut -d ' ' -f1)" == "$expected_hwh" ]] || {
+  echo "Vendor hardware description does not match the requested DDR variant" >&2; exit 1;
+}
+[[ -d "$scratch/vendor/home/xilinx/jupyter_notebooks/base" ]] || exit 1
+
+cp --sparse=always --reflink=auto -- "$base" "$output"
+created=1
+mount -t ext4 -o rw,loop,offset="$base_offset" "$output" "$scratch/target"
+pynq="$scratch/target/usr/local/share/pynq-venv/lib/python3.12/site-packages"
+[[ -f "$pynq/pynq-4.0.0.dist-info/METADATA" ]] || {
+  echo "Target image does not contain PYNQ 4.0.0" >&2; exit 1;
+}
+dest="$pynq/pynq/overlays/base"
+install -d -m 0755 "$dest"
+cp -a "$asset/." "$dest/"
+sed -i '/^import pynq$/i import os' "$dest/base.py"
+chown -R root:root "$dest"
+python3 -m py_compile "$dest/base.py"
+notebooks="$scratch/target/home/xilinx/jupyter_notebooks/base"
+install -d -m 0755 "$notebooks"
+cp -a "$scratch/vendor/home/xilinx/jupyter_notebooks/base/." "$notebooks/"
+uid=$(stat -c '%u' "$scratch/target/home/xilinx")
+gid=$(stat -c '%g' "$scratch/target/home/xilinx")
+chown -R "$uid:$gid" "$notebooks"
+umount "$scratch/target"
+umount "$scratch/vendor"
+
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+bash "$script_dir/verify-image.sh" "$output" "$variant"
+success=1
+printf 'OUTPUT=%s\n' "$output"
