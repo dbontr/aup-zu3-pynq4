@@ -6,3 +6,5 @@
 - [PYNQ image-builder procedure](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/sdbuild/README.md)  AMD/Xilinx. Used for: source-pinned container builds, EDF dependencies and root filesystem assembly.
 - [Docker build](https://docs.docker.com/reference/cli/docker/buildx/build/)  Docker. Used for: creating portable development images.
 - [Docker run](https://docs.docker.com/reference/cli/docker/container/run/)  Docker. Used for: isolated EDA guest mounts, privileges and runtime configuration.
+- [Docker image save](https://docs.docker.com/reference/cli/docker/image/save/)  Docker. Used for: portable software-environment image archives.
+- [Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)  Docker. Used for: restoring verified image archives.

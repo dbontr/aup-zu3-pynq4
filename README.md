@@ -30,3 +30,14 @@ The recorded PYNQ 4.0 images were assembled and statically inspected; **physical
 Run `bash -n` on the launch scripts, review the Dockerfile and mounts, build the image in the EDA guest, and verify the generated image before flashing any card. Preserve the official vendor image as fallback until physical tests pass.
 
 Upstream: https://github.com/Xilinx/PYNQ and https://github.com/Xilinx/AUP-ZU3. See `REFERENCES.md` for the toolchain and build documentation.
+
+## Export and reuse the development image
+
+After building and reviewing the base image, export it as a checksum-verified Docker image archive:
+
+```sh
+ALLOW_IMAGE_EXPORT=1 bash scripts/export-image.sh /outside/git/aup-zu3-pynq4.tar.gz
+bash scripts/import-image.sh /outside/git/aup-zu3-pynq4.tar.gz
+```
+
+The archive is an image export, not a running-container checkpoint. Host-mounted Vivado/Vitis tools, licenses, workspaces and caches are not included. Never publish an image modified to contain licensed software or credentials. Store large image archives outside Git history.
