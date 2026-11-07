@@ -30,6 +30,13 @@ def meminfo(name):
     raise RuntimeError(f"Memory statistic missing: {name}")
 
 
+def in_high_ddr(buffer, variant):
+    high_start = 0x800000000
+    high_size = 0x180000000 if variant == "8GB" else 0x80000000
+    start = buffer.physical_address
+    return start >= high_start and start + buffer.nbytes <= high_start + high_size
+
+
 def transfer(dma, source, destination, seconds):
     from numpy import array_equal
 
@@ -94,10 +101,7 @@ def main():
          allocate(shape=(args.words,), dtype=np.uint32) as destination:
         print(f"TX_PHYS=0x{source.physical_address:016x}", flush=True)
         print(f"RX_PHYS=0x{destination.physical_address:016x}", flush=True)
-        high_end = 0x980000000 if args.variant == "8GB" else 0x880000000
-        high = all(0x800000000 <= b.physical_address and
-                   b.physical_address + b.nbytes <= high_end
-                   for b in (source, destination))
+        high = all(in_high_ddr(b, args.variant) for b in (source, destination))
         if args.require_high:
             require(high, "Both DMA buffers physically reside in high DDR")
         else:
