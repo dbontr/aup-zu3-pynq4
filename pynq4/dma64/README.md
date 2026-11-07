@@ -26,6 +26,60 @@ Use **separate empty output directories** for each command, and change `8` to `4
 
 The DMA uses `C_ADDR_WIDTH=64`, AXI4 memory traffic through `S_AXI_HP0_FPD`, control via `M_AXI_HPM0_FPD`, and AXI4-Stream loopback via a FIFO that preserves `TLAST`. Hardware creation has not been independently verified until Vivado completes these commands; do not treat source-level validation as a bitstream or a working boot image.
 
+## Build an SD image with the matching hardware platform
+
+The DMA design is not a bootable image. Build the PYNQ 4.0 EDF boot chain and
+Linux filesystem from the matching XSA rather than copying existing boot files.
+
+From the repository root, on an isolated EDA machine with an authorized
+Vivado/Vitis 2025.2 installation:
+
+```sh
+bash scripts/prepare.sh
+bash scripts/build-container.sh
+mkdir -p build/aupzu3-8gb
+vivado -mode batch -source pynq4/dma64/build.tcl \
+  -tclargs 8 "$PWD/upstream/AUP-ZU3" "$PWD/build/aupzu3-8gb" build
+install -m 0644 build/aupzu3-8gb/aupzu3_dma64_8gb.xsa \
+  upstream/PYNQ/sdbuild/boards/AUP-ZU3-8GB/base/base.xsa
+
+export XILINX_TOOLS=/absolute/path/to/installed/2025.2
+export XILINXD_LICENSE_FILE=/absolute/path/to/authorized/license
+ALLOW_PRIVILEGED_EDA=1 bash scripts/run-container.sh \
+  bash -lc 'make BOARDS=AUP-ZU3-8GB REBUILD_PYNQ_SDIST=1 REBUILD_PYNQ_ROOTFS=1'
+```
+
+The upstream image builder places the image in `upstream/PYNQ/sdbuild/output/`
+and its boot files under `output/boot/AUP-ZU3-8GB/`. Verify their presence
+and signatures before flashing. Use the manufacturer's matching overlay files
+with `pynq4/assemble-image.sh` if the base PYNQ overlay is required; the
+DMA loopback bitstream remains a separate test overlay. Apply
+`pynq4/configure-cma.sh` only to the **8 GiB** candidate after image
+assembly. The original bootloader, device tree, kernel, and root filesystem
+must come from the same validated hardware-platform build.
+
+Repeat with `4`, an independent output directory, `AUP-ZU3-4GB`, and its
+own `base/base.xsa` for the 4 GiB hardware. Do not reuse the 8 GiB FSBL,
+DDR configuration, or 2 GiB high-CMA reservation on that module.
+
+The repo's older `.img` and `BOOT.BIN` files have not established reliable
+autonomous boot. Do not publish either variant until its physical boot gates
+pass.
+
+### Capture the first boot stage
+
+Connect the board's programming UART to the designated Linux host, select SD
+boot physically, and start the serial capture **before** applying board power:
+
+```sh
+bash pynq4/capture-boot.sh /dev/serial/by-id/YOUR_AUP_ZU3_UART \
+  ./aupzu3-8gb-sd-coldboot.log 240
+```
+
+Replace the device path with the actual stable UART interface on the host.
+Capture consecutive cold starts with JTAG disconnected. Determine the first
+failing stage from the serial record before changing firmware or boot files.
+
 ## Physical acceptance
 
 **SD boot first:** Set the board's physical boot selector to SD, install an image for the matching memory variant, power-cycle the board, and capture serial output beginning with FSBL and PMUFW. Check TF-A, U-Boot, Linux, DDR, PYNQ 4.0.0, and base-overlay programming without JTAG intervention. A checksum-correct image is not an accepted release.
