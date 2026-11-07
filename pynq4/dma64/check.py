@@ -77,6 +77,12 @@ def main():
     from pynq import Overlay, allocate
     import numpy as np
 
+    def timed_out(signum, frame):
+        raise TimeoutError("DMA driver exceeded its hard deadline")
+
+    # Covers overlay initialization as well as the transfer path.
+    signal.signal(signal.SIGALRM, timed_out)
+    signal.alarm(int(args.timeout) + 30)
     overlay = Overlay(str(args.bit), download=True)
     require("axi_dma_0" in overlay.ip_dict, "AXI DMA present in PL metadata")
     params = overlay.ip_dict["axi_dma_0"].get("parameters", {})
@@ -88,7 +94,9 @@ def main():
          allocate(shape=(args.words,), dtype=np.uint32) as destination:
         print(f"TX_PHYS=0x{source.physical_address:016x}", flush=True)
         print(f"RX_PHYS=0x{destination.physical_address:016x}", flush=True)
-        high = all(0x800000000 <= b.physical_address < 0x980000000
+        high_end = 0x980000000 if args.variant == "8GB" else 0x880000000
+        high = all(0x800000000 <= b.physical_address and
+                   b.physical_address + b.nbytes <= high_end
                    for b in (source, destination))
         if args.require_high:
             require(high, "Both DMA buffers physically reside in high DDR")
@@ -96,9 +104,6 @@ def main():
             print("HIGH_DDR=" + ("YES" if high else "NO"), flush=True)
         source[:] = np.arange(args.words, dtype=np.uint32) ^ np.uint32(0xA5C3E179)
         destination[:] = 0
-        def timed_out(signum, frame):
-            raise TimeoutError("DMA driver exceeded hard process deadline")
-        signal.signal(signal.SIGALRM, timed_out)
         signal.alarm(int(args.timeout) + 10)
         try:
             transfer(dma, source, destination, args.timeout)
