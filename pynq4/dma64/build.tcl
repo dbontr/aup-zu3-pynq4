@@ -115,23 +115,29 @@ assign_bd_address
 validate_bd_design
 save_bd_design
 set address_report [file join $output_root "${project_name}-address-map.txt"]
-report_bd_address -file $address_report -force
-
-foreach space_name [list ${dma}/Data_MM2S ${dma}/Data_S2MM] {
-    set spaces [get_bd_addr_spaces -quiet $space_name]
-    if {[llength $spaces] != 1} {
-        error "Cannot identify DMA address space: $space_name"
-    }
-    set upper_seen 0
-    foreach segment [get_bd_addr_segs -quiet -of_objects $spaces] {
-        set offset [get_property OFFSET $segment]
-        if {$offset ne "" && [expr {wide($offset)}] >= 0x800000000} {
-            set upper_seen 1
+# Record the actual mapped AXI address segments, including high DDR.
+set report [open $address_report w]
+try {
+    foreach space_name [list ${dma}/Data_MM2S ${dma}/Data_S2MM] {
+        set spaces [get_bd_addr_spaces -quiet $space_name]
+        if {[llength $spaces] != 1} {
+            error "Cannot identify DMA address space: $space_name"
+        }
+        set upper_seen 0
+        foreach segment [get_bd_addr_segs -addressed -quiet -of_objects $spaces] {
+            set offset [get_property OFFSET $segment]
+            set length [get_property RANGE $segment]
+            puts $report "$space_name [get_property NAME $segment] OFFSET=$offset RANGE=$length"
+            if {$offset ne "" && [expr {wide($offset)}] >= 0x800000000} {
+                set upper_seen 1
+            }
+        }
+        if {!$upper_seen} {
+            error "High DDR not mapped for $space_name; inspect the Vivado Address Editor"
         }
     }
-    if {!$upper_seen} {
-        error "High DDR not mapped for $space_name; review $address_report in Vivado Address Editor"
-    }
+} finally {
+    close $report
 }
 puts "DMA64_BD_VALIDATED=$ddr_size GB"
 puts "DMA64_ADDRESS_REPORT=$address_report"
