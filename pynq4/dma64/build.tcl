@@ -42,7 +42,7 @@ if {[get_property CONFIG.PSU__DDRC__DRAM_WIDTH $ps_cell] ne $expected_width ||
     [get_property CONFIG.PSU__DDRC__BG_ADDR_COUNT $ps_cell] ne $expected_group} {
     error "The PS DDR parameters do not match the $ddr_size GiB board"
 }
-set_property -dict [list CONFIG.PSU__USE__M_AXI_GP0 {1} \
+set_property -dict [list CONFIG.PSU__USE__M_AXI_GP0 {1} CONFIG.PSU__USE__M_AXI_GP2 {0} \
                          CONFIG.PSU__USE__S_AXI_GP2 {1} \
                          CONFIG.PSU__USE__IRQ0 {1}] $ps_cell
 if {[llength [get_bd_intf_pins -quiet ${ps}/S_AXI_HP0_FPD]] != 1 ||
@@ -72,13 +72,13 @@ connect_bd_intf_net [get_bd_intf_pins ${dma}/M_AXIS_MM2S] [get_bd_intf_pins ${fi
 connect_bd_intf_net [get_bd_intf_pins ${fifo}/M_AXIS] [get_bd_intf_pins ${dma}/S_AXIS_S2MM]
 
 set control_sc axi_smc_ctrl
-create_bd_cell -type ip -vlnv xilinx.com:ip:axi_smartconnect $control_sc
+create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect $control_sc
 set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {1}] [get_bd_cells $control_sc]
 connect_bd_intf_net [get_bd_intf_pins ${ps}/M_AXI_HPM0_FPD] [get_bd_intf_pins ${control_sc}/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins ${control_sc}/M00_AXI] [get_bd_intf_pins ${dma}/S_AXI_LITE]
 
 set data_sc axi_smc_ddr
-create_bd_cell -type ip -vlnv xilinx.com:ip:axi_smartconnect $data_sc
+create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect $data_sc
 set_property -dict [list CONFIG.NUM_SI {2} CONFIG.NUM_MI {1}] [get_bd_cells $data_sc]
 connect_bd_intf_net [get_bd_intf_pins ${dma}/M_AXI_MM2S] [get_bd_intf_pins ${data_sc}/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins ${dma}/M_AXI_S2MM] [get_bd_intf_pins ${data_sc}/S01_AXI]
@@ -91,7 +91,7 @@ set clock [get_bd_pins ${ps}/pl_clk0]
 set clock_sinks [list \
     ${ps}/maxihpm0_fpd_aclk ${ps}/saxihp0_fpd_aclk \
     ${dma}/s_axi_lite_aclk ${dma}/m_axi_mm2s_aclk ${dma}/m_axi_s2mm_aclk \
-    ${fifo}/s_axis_aclk ${control_sc}/aclk ${data_sc}/aclk \
+    ${fifo}/s_axis_aclk ${control_sc}/ACLK ${control_sc}/S00_ACLK ${control_sc}/M00_ACLK ${data_sc}/ACLK ${data_sc}/S00_ACLK ${data_sc}/S01_ACLK ${data_sc}/M00_ACLK \
     ${reset}/slowest_sync_clk]
 foreach sink $clock_sinks {
     if {[llength [get_bd_pins -quiet $sink]] != 1} {
@@ -102,7 +102,7 @@ foreach sink $clock_sinks {
 connect_bd_net [get_bd_pins ${reset}/peripheral_aresetn] \
     [get_bd_pins ${dma}/axi_resetn] [get_bd_pins ${fifo}/s_axis_aresetn]
 connect_bd_net [get_bd_pins ${reset}/interconnect_aresetn] \
-    [get_bd_pins ${control_sc}/aresetn] [get_bd_pins ${data_sc}/aresetn]
+    [get_bd_pins ${control_sc}/ARESETN] [get_bd_pins ${control_sc}/M00_ARESETN] [get_bd_pins ${data_sc}/ARESETN] [get_bd_pins ${data_sc}/M00_ARESETN]
 
 set interrupt xlconcat_dma
 create_bd_cell -type ip -vlnv xilinx.com:ip:xlconcat $interrupt
@@ -124,7 +124,7 @@ try {
             error "Cannot identify DMA address space: $space_name"
         }
         set upper_seen 0
-        foreach segment [get_bd_addr_segs -addressed -quiet -of_objects $spaces] {
+        foreach segment [get_bd_addr_segs -quiet -of_objects $spaces] {
             set offset [get_property OFFSET $segment]
             set length [get_property RANGE $segment]
             puts $report "$space_name [get_property NAME $segment] OFFSET=$offset RANGE=$length"
