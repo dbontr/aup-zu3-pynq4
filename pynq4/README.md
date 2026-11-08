@@ -19,6 +19,30 @@ The resulting `AUP-ZU3-4GB` and `AUP-ZU3-8GB` directories each contain a `.spec`
 
 The AUP-ZU3 vendor device tree uses PHY constants from Linux `dt-bindings/phy/phy.h`, but the standalone EDF compiler does not have that header in its include path. The generator preserves the binding values (USB3 = 4; DisplayPort = 6) as numeric device-tree cells instead of introducing an unavailable include.
 
+## EDF host-tool compatibility
+
+The PYNQ 4 EDF manifest uses a Yocto Pseudo revision that can fail when
+GNU tar 1.35 opens directories through `openat2()`. Symptoms include
+`unknown base path for fd 4` and `tar: Cannot mkdir: Bad address`
+during `do_package`. This is a host-tool compatibility issue, not a
+board hardware fault.
+
+For Ubuntu 24.04 on x86-64, pin the Ubuntu security-maintained GNU tar
+1.34 executable before running the PYNQ `sdbuild` make target:
+
+```sh
+export EDF_CACHE=/path/to/edf-cache
+export PATH="$(bash prepare-yocto-host.sh "$EDF_CACHE/pynq-edf/build"):$PATH"
+# Run the PYNQ 4 sdbuild make command from the official build procedure.
+```
+
+The script checks the downloaded package against a published SHA-256
+digest, extracts it into the EDF build directory, and points any existing
+BitBake `hosttools/tar` symlinks to that executable. It does not replace
+the host system's `/usr/bin/tar`. The `PATH` change must be exported
+in the shell that launches the build. Re-run the script if the EDF build
+directory is recreated.
+
 ## Produced images
 
 The 4 GB and 8 GB PYNQ 4.0.0 images were built separately on Jupiter using Vivado/Vitis 2025.2 and EDF, and were retained as compressed files in private artifact store. Both image builds exited successfully. The raw images have valid MBR layouts with FAT32 boot partitions and Linux root partitions; each variant has distinct XSA, BOOT.BIN, device tree and image hashes.
