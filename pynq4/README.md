@@ -179,6 +179,19 @@ board-validated.
    See the [AUP-ZU3 getting-started guide](https://xilinx.github.io/AUP-ZU3/getting_started.html).
    Keep UART logs for each cold boot and record the board's memory marking.
 
+   Inspect each captured console log for U-Boot, Linux startup, a login
+   prompt, and fatal boot errors:
+
+   ```sh
+   python3 check-boot-log.py boot-8gb-01.log --json
+   ```
+
+   This is a UART sequence check only. An observer must still confirm
+   the board's physical SD-boot selector position and an independent
+   power-on cycle. The check's five regression tests run with
+   `python3 -m unittest discover -s tests`.
+
+
 3. Confirm that FSBL, PMU firmware, TF-A, U-Boot, and Linux progress
    without errors. Use the running PYNQ 4.0 Python environment to validate
    hardware:
