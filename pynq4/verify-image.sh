@@ -180,4 +180,21 @@ grep -q 'ExecStart=/usr/local/bin/usbgadget' "$root/usr/lib/systemd/system/usbga
 grep -q 'ExecStop=/usr/local/bin/usbgadget_stop' "$root/usr/lib/systemd/system/usbgadget.service"
 grep -q '^INTERFACESv4="usb0"' "$root/etc/default/isc-dhcp-server"
 printf 'PASS: Jupyter and USB gadget startup configuration\n'
+[[ -f "$root/etc/machine-id" && ! -s "$root/etc/machine-id" ]] || {
+  echo "FAIL: generic release image contains an initialized machine ID" >&2; exit 1
+}
+[[ -L "$root/var/lib/dbus/machine-id" &&
+   "$(readlink -- "$root/var/lib/dbus/machine-id")" == /etc/machine-id ]] || {
+  echo "FAIL: D-Bus machine ID does not resolve to /etc/machine-id" >&2; exit 1
+}
+[[ -z "$(find "$root/etc/ssh" -maxdepth 1 -type f -name 'ssh_host_*_key*' -print -quit)" ]] || {
+  echo "FAIL: shared SSH host keys are present in the release image" >&2; exit 1
+}
+hostkey_unit="$root/etc/systemd/system/ssh.service.d/10-host-keys.conf"
+[[ -f "$hostkey_unit" && -x "$root/usr/bin/ssh-keygen" ]] &&
+  grep -Fxq 'ExecStartPre=/usr/bin/ssh-keygen -A' "$hostkey_unit" &&
+  grep -Fxq 'ExecStartPre=/usr/sbin/sshd -t' "$hostkey_unit" || {
+  echo "FAIL: SSH host keys are not generated before sshd startup" >&2; exit 1
+}
+printf 'PASS: per-device machine ID and SSH host-key initialization\n'
 echo "STATIC_IMAGE_CHECK=PASS"
