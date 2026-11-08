@@ -15,4 +15,3 @@
 
 - [Yocto bug 16143: Pseudo and tar openat2](https://bugzilla.yoctoproject.org/show_bug.cgi?id=16143)  Yocto Project. Used for: diagnosing untracked directory descriptors during EDF package creation.
 - [Yocto Pseudo openat2 wrapper correction](https://patchwork.yoctoproject.org/project/yocto/patch/20260720-openat2-v1-1-e5f582efeba8@pbarker.dev/)  Yocto Project, July 2026. Used for: identifying the upstream ownership boundary for the EDF host-tool compatibility issue.
-- [Ubuntu GNU tar 1.34 security package](https://packages.ubuntu.com/jammy/amd64/tar/download)  Canonical, July 2026. Used for: selecting and SHA-256-verifying the pinned build-host tar executable.
