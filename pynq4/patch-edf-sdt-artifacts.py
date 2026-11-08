@@ -32,7 +32,7 @@ def patch_recipe(path: Path) -> bool:
         raise ValueError(f"Unterminated {START!r} block in {path}")
     end += len(STOP)
     block = source[start:end]
-    if NEW_CALL in block and "    import os\n" not in block:
+    if (NEW_CALL in block or '__import__("os").path.join(d.getVar(\'D\'), \'.\')' in block) and "    import os\n" not in block:
         return False
     if block.count(OLD_CALL) != 1 or "    import os\n" not in block:
         raise ValueError(
