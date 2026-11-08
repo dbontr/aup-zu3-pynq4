@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock; do
+for tool in python3 mount umount fdtget flock readelf find; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -96,6 +96,20 @@ printf 'PASS: Linux root filesystem readable\n'
   echo "FAIL: Linux kernel modules directory is missing" >&2; exit 1
 }
 printf 'PASS: AArch64 init, shell, dynamic loader and kernel module paths\n'
+
+# Verify that PID 1 and the fallback shell can execute on Cortex-A53.
+for binary in "$root/sbin/init" "$root/bin/sh"; do
+  LC_ALL=C readelf -h "$binary" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+    echo "FAIL: $binary does not contain AArch64 machine code" >&2; exit 1
+  }
+  LC_ALL=C readelf -l "$binary" | grep -Fq 'interpreter: /lib/ld-linux-aarch64.so.1' || {
+    echo "FAIL: $binary requests a different ELF interpreter" >&2; exit 1
+  }
+done
+[[ -n "$(find "$root/lib/modules" -mindepth 1 -maxdepth 1 -type d -name '*-xilinx-*' -print -quit)" ]] || {
+  echo "FAIL: board-specific Xilinx Linux kernel modules are missing" >&2; exit 1
+}
+printf 'PASS: AArch64 executable headers and Xilinx kernel modules\n'
 
 metadata=( "$root"/usr/local/share/pynq-venv/lib/python*/site-packages/pynq-4.0.0.dist-info/METADATA )
 [[ -f "${metadata[0]}" ]] || {
