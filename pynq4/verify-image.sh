@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -125,6 +125,25 @@ for name in base.bit base.hwh base.dtbo base.py __init__.py; do
     exit 1
   }
 done
+case "$board" in
+  4GB)
+    expected_bit=048d2d718359ecf8751e420d68059388eac972b487f76d778a674009998a32bb
+    expected_hwh=3b6242829bc6067996ce7a0c846516d2a13b1ddec7c3b75fddc2d695dbb8778e ;;
+  8GB)
+    expected_bit=e7873ab6de3feb172129dc24076622bd672e3ad1f371a2ac44936598cc98c519
+    expected_hwh=ba3738afaac317870c3e5a80ddb2f0cfb847b0ae7cc8b48ff9e743041e20069c ;;
+esac
+expected_dtbo=ef2abdc97bc40b898d70c86295663f83e5a9df7eaa9fdcd7eb525e0275c80c37
+for item in "bit:$expected_bit" "hwh:$expected_hwh" "dtbo:$expected_dtbo"; do
+  suffix=${item%%:*}
+  digest=${item#*:}
+  [[ "$(sha256sum -- "$overlay/base.$suffix" | cut -d ' ' -f1)" == "$digest" ]] || {
+    echo "FAIL: AUP-ZU3 $board base.$suffix digest differs from vendor reference" >&2
+    exit 1
+  }
+done
+printf 'PASS: manufacturer overlay hashes match the %s DDR variant\\n' "$board"
+
 [[ -d "$root/home/xilinx/jupyter_notebooks/base" ]] || {
   echo "FAIL: AUP-ZU3 example notebooks are absent" >&2
   exit 1
