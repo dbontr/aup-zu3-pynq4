@@ -29,14 +29,18 @@ FATALS = {
 
 def inspect(raw: bytes) -> dict[str, object]:
     text = ANSI_ESCAPE.sub("", raw.decode("utf-8", errors="replace")).replace("\r", "\n")
-    stages = {name: bool(pattern.search(text)) for name, pattern in STAGES.items()}
+    matches = {name: pattern.search(text) for name, pattern in STAGES.items()}
+    stages = {name: match is not None for name, match in matches.items()}
     errors = [name for name, pattern in FATALS.items() if pattern.search(text)]
-    missing = [name for name in ("u_boot", "linux_kernel", "login_prompt") if not stages[name]]
-    passed = not errors and not missing
+    missing = [name for name, present in stages.items() if not present]
+    positions = [match.start() for match in matches.values() if match is not None]
+    stages_in_order = len(positions) == len(STAGES) and positions == sorted(positions)
+    passed = not errors and not missing and stages_in_order
     return {
         "uart_sequence_passed": passed,
         "stages": stages,
         "missing_required_stages": missing,
+        "stages_in_order": stages_in_order,
         "fatal_indicators": errors,
         "bytes_captured": len(raw),
         "physical_sd_boot_verified": False,
