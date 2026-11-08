@@ -8,3 +8,10 @@
 - [Docker run](https://docs.docker.com/reference/cli/docker/container/run/)  Docker. Used for: isolated EDA guest mounts, privileges and runtime configuration.
 - [Docker image save](https://docs.docker.com/reference/cli/docker/image/save/)  Docker. Used for: portable software-environment image archives.
 - [Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)  Docker. Used for: restoring verified image archives.
+
+- [Zynq UltraScale+ PL Masters](https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842169)  AMD Adaptive Computing Wiki. Used for: high-DDR access from programmable-logic AXI masters, high-address configuration, and reserved-memory requirements.
+- [Zynq UltraScale+ MPSoC TRM: PS-PL interfaces](https://docs.amd.com/r/en-US/ug1085-zynq-ultrascale-trm/Functional-Description)  AMD UG1085. Used for: HP/HPC memory access and physical addressing capability.
+- [PYNQ AXI DMA driver](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/pynq/lib/dma.py)  AMD PYNQ v4.0.0. Used for: high-address DMA register writes, buffer rules, and transfer behavior.
+
+- [Yocto bug 16143: Pseudo and tar openat2](https://bugzilla.yoctoproject.org/show_bug.cgi?id=16143)  Yocto Project. Used for: diagnosing untracked directory descriptors during EDF package creation.
+- [Yocto Pseudo openat2 wrapper correction](https://patchwork.yoctoproject.org/project/yocto/patch/20260720-openat2-v1-1-e5f582efeba8@pbarker.dev/)  Yocto Project, July 2026. Used for: identifying the upstream ownership boundary for the EDF host-tool compatibility issue.

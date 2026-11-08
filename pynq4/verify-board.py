@@ -35,7 +35,10 @@ version = importlib.metadata.version("pynq")
 require(version == "4.0.0", "PYNQ release is 4.0.0")
 from pynq.overlays.base import BaseOverlay
 
-base = Path("/home/xilinx/pynq/overlays/base/base.bit")
+from inspect import getfile
+
+# Locate the installed PYNQ overlay rather than a user-specific notebook path.
+base = Path(getfile(BaseOverlay)).resolve().parent / "base.bit"
 require(base.is_file() and base.stat().st_size > 0, "base.bit is installed")
 metadata = base.with_suffix(".hwh")
 require(metadata.is_file() and metadata.stat().st_size > 0, "base.hwh is installed")

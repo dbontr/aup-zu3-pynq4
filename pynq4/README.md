@@ -19,6 +19,28 @@ The resulting `AUP-ZU3-4GB` and `AUP-ZU3-8GB` directories each contain a `.spec`
 
 The AUP-ZU3 vendor device tree uses PHY constants from Linux `dt-bindings/phy/phy.h`, but the standalone EDF compiler does not have that header in its include path. The generator preserves the binding values (USB3 = 4; DisplayPort = 6) as numeric device-tree cells instead of introducing an unavailable include.
 
+## EDF Pseudo host compatibility
+
+The EDF build uses Yocto Pseudo to monitor filesystem operations during
+package creation. Its pinned 1.9.0 revision lacks the `openat2` wrapper,
+which can cause `unknown base path for fd` and `tar: Cannot mkdir: Bad address`
+errors during `do_package`.
+
+Pin the EDF recipe to the upstream `openat2`-aware Pseudo 1.9.8 revision
+before running the PYNQ `sdbuild` make command:
+
+```sh
+python3 patch-edf-pseudo.py \
+  "$EDF_CACHE/pynq-edf/sources/poky/meta/recipes-devtools/pseudo/pseudo_git.bb"
+```
+
+The script checks the original source revision, updates the exact upstream
+commit and package version, and excludes two superseded Pseudo patches.
+It rejects unknown recipe revisions and is safe to repeat. BitBake must
+rebuild `pseudo-native` and its dependent package tasks after this change.
+Do not disable Pseudo's filesystem integrity checks or use a separate
+unverified system tar as a substitute.
+
 ## Produced images
 
 The 4 GB and 8 GB PYNQ 4.0.0 images were built separately on Jupiter using Vivado/Vitis 2025.2 and EDF, and were retained as compressed files in private artifact store. Both image builds exited successfully. The raw images have valid MBR layouts with FAT32 boot partitions and Linux root partitions; each variant has distinct XSA, BOOT.BIN, device tree and image hashes.
@@ -156,6 +178,19 @@ board-validated.
    to the test host and capture the serial console at 115200, 8N1.
    See the [AUP-ZU3 getting-started guide](https://xilinx.github.io/AUP-ZU3/getting_started.html).
    Keep UART logs for each cold boot and record the board's memory marking.
+
+   Inspect each captured console log for U-Boot, Linux startup, a login
+   prompt, and fatal boot errors:
+
+   ```sh
+   python3 check-boot-log.py boot-8gb-01.log --json
+   ```
+
+   This is a UART sequence check only. An observer must still confirm
+   the board's physical SD-boot selector position and an independent
+   power-on cycle. The check's five regression tests run with
+   `python3 -m unittest discover -s tests`.
+
 
 3. Confirm that FSBL, PMU firmware, TF-A, U-Boot, and Linux progress
    without errors. Use the running PYNQ 4.0 Python environment to validate
