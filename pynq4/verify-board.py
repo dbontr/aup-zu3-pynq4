@@ -33,9 +33,10 @@ require(expected - 1 < gib <= expected + 0.2, "Linux DDR capacity: %.2f GiB" % g
 
 version = importlib.metadata.version("pynq")
 require(version == "4.0.0", "PYNQ release is 4.0.0")
-from pynq.overlays.base import BaseOverlay
+from pynq.overlays import base as board_base
 
-base = Path("/home/xilinx/pynq/overlays/base/base.bit")
+base = Path(board_base.__file__).resolve().parent / "base.bit"
+BaseOverlay = board_base.BaseOverlay
 require(base.is_file() and base.stat().st_size > 0, "base.bit is installed")
 metadata = base.with_suffix(".hwh")
 require(metadata.is_file() and metadata.stat().st_size > 0, "base.hwh is installed")
