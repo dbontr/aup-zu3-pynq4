@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find sha256sum losetup; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -166,6 +166,18 @@ done
   echo "FAIL: USB gadget initialization is missing" >&2
   exit 1
 }
+[[ -x "$root/usr/local/bin/usbgadget_stop" ]] || {
+  echo "FAIL: USB gadget shutdown handler is missing" >&2; exit 1
+}
+[[ -f "$root/usr/local/share/fatfs" ]] &&
+  (( $(stat -c '%s' "$root/usr/local/share/fatfs") >= 1048576 )) || {
+  echo "FAIL: USB gadget FAT backing image is missing or too small" >&2; exit 1
+}
+[[ -f "$root/usr/lib/systemd/system/usbgadget.service" ]] || {
+  echo "FAIL: USB gadget service unit is missing" >&2; exit 1
+}
+grep -q 'ExecStart=/usr/local/bin/usbgadget' "$root/usr/lib/systemd/system/usbgadget.service"
+grep -q 'ExecStop=/usr/local/bin/usbgadget_stop' "$root/usr/lib/systemd/system/usbgadget.service"
 grep -q '^INTERFACESv4="usb0"' "$root/etc/default/isc-dhcp-server"
 printf 'PASS: Jupyter and USB gadget startup configuration\n'
 echo "STATIC_IMAGE_CHECK=PASS"
