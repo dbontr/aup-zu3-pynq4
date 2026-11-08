@@ -142,7 +142,7 @@ for item in "bit:$expected_bit" "hwh:$expected_hwh" "dtbo:$expected_dtbo"; do
     exit 1
   }
 done
-printf 'PASS: manufacturer overlay hashes match the %s DDR variant\\n' "$board"
+printf 'PASS: manufacturer overlay hashes match the %s DDR variant\n' "$board"
 
 [[ -d "$root/home/xilinx/jupyter_notebooks/base" ]] || {
   echo "FAIL: AUP-ZU3 example notebooks are absent" >&2
