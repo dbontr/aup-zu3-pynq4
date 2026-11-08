@@ -130,6 +130,58 @@ Verify high DDR bank sizes and generated device-tree memory mappings against the
 
 Use the existing PYNQ 4 `sdbuild/README.md` for Docker/EDF image-building commands. A normal rebuild invalidates the device-tree/boot shared state; do not skip that invalidation after editing `board.dtsi`, or BitBake may reuse a stale compiled tree.
 
+## Byte-exact SD-card qualification
+
+A release package includes a variant-specific raw image, its compressed
+archive, an externally recorded SHA-256 manifest, and build revision.
+Use the trusted release SHA-256, not a digest calculated from the card.
+
+Confirm that the compressed file expands to the exact released raw image:
+
+```sh
+bash flash-and-verify.sh archive AUP-ZU3-8GB-4.0.0.img \
+  AUP-ZU3-8GB-4.0.0.img.xz "$RELEASE_RAW_SHA256"
+```
+
+Use a genuine 16 GB-or-larger card with a persistent device identifier,
+not a volatile /dev/sdX name. Unmount all of its partitions. When a
+card's capacity or integrity is uncertain, perform a destructive media
+test (for example, F3) *before* the release image is flashed.
+
+```sh
+lsblk -o NAME,SIZE,RM,TRAN,FSTYPE,MOUNTPOINTS
+ls -l /dev/disk/by-id/
+sudo mkdir -p /var/log/aup-zu3-qualification
+
+sudo bash flash-and-verify.sh flash AUP-ZU3-8GB-4.0.0.img 8GB \
+  "$RELEASE_RAW_SHA256" /dev/disk/by-id/<exact-removable-card-id> \
+  /var/log/aup-zu3-qualification
+```
+
+The program verifies source integrity and static image contents, writes
+the SD card, flushes the device, then hashes **every byte within the
+raw image region** using direct disk reads. A mismatch is a failed
+qualification, even if the card appears to boot. Investigate the card
+and reader, then rewrite from a known-good image rather than patching
+individual corrupted offsets.
+
+Safely disconnect and reinsert the card, unmount any auto-mounted
+partitions, and perform an independent full readback:
+
+```sh
+sudo bash flash-and-verify.sh verify AUP-ZU3-8GB-4.0.0.img 8GB \
+  "$RELEASE_RAW_SHA256" /dev/disk/by-id/<exact-removable-card-id> \
+  /var/log/aup-zu3-qualification
+```
+
+Retain both reports. A matching readback proves that the image region
+was copied correctly at the time of verification. It does not establish
+hardware compatibility or perpetual flash reliability. Linux may modify
+ext4 metadata on its first boot, so a raw-device hash **after boot**
+is not expected to match the original release image. If previous
+flashes showed inconsistent bytes, repeat the procedure with a
+different quality card and USB reader.
+
 ## Release acceptance
 
 A successful EDF image build is a packaging result, not a hardware boot test.
