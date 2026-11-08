@@ -8,3 +8,7 @@
 - [Docker run](https://docs.docker.com/reference/cli/docker/container/run/)  Docker. Used for: isolated EDA guest mounts, privileges and runtime configuration.
 - [Docker image save](https://docs.docker.com/reference/cli/docker/image/save/)  Docker. Used for: portable software-environment image archives.
 - [Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)  Docker. Used for: restoring verified image archives.
+- [GNU Coreutils: dd](https://www.gnu.org/software/coreutils/manual/html_node/dd-invocation.html) — GNU; Coreutils 9.11. Used for: synchronized SD writes, direct-I/O reads, exact byte-count readback and media qualification.
+- [F3: Fight Flash Fraud](https://github.com/AltraMayor/f3/blob/master/doc/usage.rst) — F3 project. Used for: destructive SD-card capacity and authenticity qualification before image flashing.
+- [AUP-ZU3 getting started](https://xilinx.github.io/AUP-ZU3/getting_started.html) — AMD/Xilinx. Used for: physical SD boot, power, and PYNQ startup acceptance procedures.
+- [Zynq UltraScale+ boot modes](https://docs.amd.com/r/en-US/ug1085-zynq-ultrascale-trm/Boot-Modes) — AMD; UG1085 Rev 2.6. Used for: SD0 boot configuration and first-partition boot-image requirements.
