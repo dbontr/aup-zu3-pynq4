@@ -139,6 +139,41 @@ cp -a "$scratch/vendor/home/xilinx/jupyter_notebooks/base/." "$notebooks/"
 uid=$(stat -c '%u' "$scratch/target/home/xilinx")
 gid=$(stat -c '%g' "$scratch/target/home/xilinx")
 chown -R "$uid:$gid" "$notebooks"
+
+# USB gadget initialization depends on the backing FAT filesystem and a
+# shutdown handler. Preserve the EDF payload where it supplies these files.
+for file in \
+  usr/local/bin/usbgadget \
+  usr/local/bin/usbgadget_stop \
+  usr/local/share/fatfs \
+  etc/default/isc-dhcp-server; do
+  if [[ ! -e "$scratch/target/$file" ]]; then
+    [[ -s "$scratch/vendor/$file" ]] || {
+      echo "Missing PYNQ USB gadget asset: $file" >&2; exit 1
+    }
+    install -d -m 0755 "$(dirname -- "$scratch/target/$file")"
+    cp -a -- "$scratch/vendor/$file" "$scratch/target/$file"
+  fi
+done
+service=usr/lib/systemd/system/usbgadget.service
+if [[ ! -s "$scratch/target/$service" ]]; then
+  source_service="$scratch/vendor/$service"
+  [[ -s "$source_service" ]] ||
+    source_service="$scratch/vendor/lib/systemd/system/usbgadget.service"
+  [[ -s "$source_service" ]] || {
+    echo "Missing PYNQ USB gadget service unit" >&2; exit 1
+  }
+  install -d -m 0755 "$scratch/target/usr/lib/systemd/system"
+  cp -L -- "$source_service" "$scratch/target/$service"
+fi
+wanted="$scratch/target/etc/systemd/system/basic.target.wants"
+install -d -m 0755 "$wanted"
+if [[ ! -L "$wanted/usbgadget.service" ]]; then
+  [[ ! -e "$wanted/usbgadget.service" ]] || {
+    echo "Conflicting USB gadget startup configuration" >&2; exit 1
+  }
+  ln -s /usr/lib/systemd/system/usbgadget.service "$wanted/usbgadget.service"
+fi
 umount "$scratch/target"
 umount "$scratch/vendor"
 
