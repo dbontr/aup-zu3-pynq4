@@ -85,6 +85,18 @@ umount "$scratch/boot"
 mount -t ext4 -o ro,noload,loop,offset="$root_offset" "$image" "$scratch/root"
 printf 'PASS: Linux root filesystem readable\n'
 
+# Linux cannot launch PID 1 if its ELF interpreter is hidden by /lib.
+[[ -L "$root/lib" && "$(readlink -- "$root/lib")" == "usr/lib" ]] || {
+  echo "FAIL: /lib is not the merged-/usr link" >&2; exit 1
+}
+[[ -x "$root/sbin/init" && -x "$root/bin/sh" && -f "$root/lib/ld-linux-aarch64.so.1" ]] || {
+  echo "FAIL: init, shell or AArch64 dynamic loader is unavailable" >&2; exit 1
+}
+[[ -d "$root/lib/modules" ]] || {
+  echo "FAIL: Linux kernel modules directory is missing" >&2; exit 1
+}
+printf 'PASS: AArch64 init, shell, dynamic loader and kernel module paths\n'
+
 metadata=( "$root"/usr/local/share/pynq-venv/lib/python*/site-packages/pynq-4.0.0.dist-info/METADATA )
 [[ -f "${metadata[0]}" ]] || {
   echo "FAIL: PYNQ 4.0.0 Python package is absent" >&2
