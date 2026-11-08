@@ -174,6 +174,21 @@ if [[ ! -L "$wanted/usbgadget.service" ]]; then
   }
   ln -s /usr/lib/systemd/system/usbgadget.service "$wanted/usbgadget.service"
 fi
+# A golden image must not contain identifiers or SSH host keys shared by
+# every flashed board. The SSH service creates unique keys before validation.
+[[ -x "$scratch/target/usr/bin/ssh-keygen" && -f "$scratch/target/usr/lib/systemd/system/ssh.service" ]] || {
+  echo "Missing SSH host-key initialization prerequisites" >&2; exit 1
+}
+rm -f -- "$scratch/target/etc/ssh"/ssh_host_*_key "$scratch/target/etc/ssh"/ssh_host_*_key.pub
+: > "$scratch/target/etc/machine-id"
+install -d -m 0755 "$scratch/target/var/lib/dbus" "$scratch/target/etc/systemd/system/ssh.service.d"
+rm -f -- "$scratch/target/var/lib/dbus/machine-id"
+ln -s /etc/machine-id "$scratch/target/var/lib/dbus/machine-id"
+printf '%s\n' '[Service]' 'ExecStartPre=' \
+  'ExecStartPre=/usr/bin/ssh-keygen -A' \
+  'ExecStartPre=/usr/sbin/sshd -t' \
+  > "$scratch/target/etc/systemd/system/ssh.service.d/10-host-keys.conf"
+
 umount "$scratch/target"
 umount "$scratch/vendor"
 
