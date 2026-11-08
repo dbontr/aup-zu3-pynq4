@@ -71,7 +71,7 @@ if lsblk -nrpo MOUNTPOINTS -- "$device" | grep -q '[^[:space:]]'; then
   fail 'Unmount every partition on the removable device first'
 fi
 image_bytes=$(stat -c '%s' -- "$image")
-device_bytes=$(blockdev --getsize64 -- "$device")
+device_bytes=$(blockdev --getsize64 "$device")
 (( image_bytes >= 1073741824 && image_bytes % 512 == 0 )) || fail 'Invalid image size or sector alignment'
 (( device_bytes >= image_bytes )) || fail 'Card is smaller than the raw image'
 (( device_bytes >= 15000000000 )) || fail 'Use a 16 GB-or-larger SD card'
@@ -103,7 +103,7 @@ if [[ "$mode" == flash ]]; then
   printf 'Writing %s bytes to %s; existing partitions will be replaced.\n' "$image_bytes" "$device"
   dd if="$image" of="$device" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress
   sync
-  blockdev --flushbufs -- "$device"
+  blockdev --flushbufs "$device"
   echo WRITE_AND_FLUSH=PASS | tee -a "$report"
 fi
 
