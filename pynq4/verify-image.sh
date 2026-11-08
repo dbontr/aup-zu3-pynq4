@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find sha256sum; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum losetup; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -50,14 +50,20 @@ PY
 read -r boot_offset root_offset <<< "$offsets"
 
 scratch=$(mktemp -d /tmp/aup-zu3-image-check.XXXXXXXX)
+loop_device=
 mkdir "$scratch/boot" "$scratch/root"
 cleanup() {
   mountpoint -q "$scratch/root" && umount "$scratch/root" || true
   mountpoint -q "$scratch/boot" && umount "$scratch/boot" || true
+  [[ -z "$loop_device" ]] || losetup -d "$loop_device" || true
   rmdir "$scratch/boot" "$scratch/root" "$scratch" 2>/dev/null || true
 }
 trap cleanup EXIT
-mount -t vfat -o ro,loop,offset="$boot_offset" "$image" "$scratch/boot"
+loop_device=$(losetup --find --partscan --show "$image")
+[[ -b "${loop_device}p1" && -b "${loop_device}p2" ]] || {
+  echo "FAIL: loop partitions are unavailable" >&2; exit 1
+}
+mount -t vfat -o ro "${loop_device}p1" "$scratch/boot"
 
 boot="$scratch/boot"
 root="$scratch/root"
@@ -82,7 +88,7 @@ printf 'PASS: device-tree board identifier and DDR bank sizing\n'
 
 # Check the other partition after unmounting FAT to avoid overlapping loop mappings.
 umount "$scratch/boot"
-mount -t ext4 -o ro,noload,loop,offset="$root_offset" "$image" "$scratch/root"
+mount -t ext4 -o ro,noload "${loop_device}p2" "$scratch/root"
 printf 'PASS: Linux root filesystem readable\n'
 
 # Linux cannot launch PID 1 if its ELF interpreter is hidden by /lib.
