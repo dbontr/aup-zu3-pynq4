@@ -96,6 +96,37 @@ pynq="$scratch/target/usr/local/share/pynq-venv/lib/python3.12/site-packages"
 [[ -f "$pynq/pynq-4.0.0.dist-info/METADATA" ]] || {
   echo "Target image does not contain PYNQ 4.0.0" >&2; exit 1;
 }
+# EDF can install board kernel modules under /lib even when userspace uses
+# merged /usr. Preserve the modules and restore the ELF interpreter path.
+if [[ -L "$scratch/target/lib" ]]; then
+  [[ "$(readlink -- "$scratch/target/lib")" == "usr/lib" ]] || {
+    echo "Unexpected /lib symlink in target root filesystem" >&2; exit 1
+  }
+elif [[ -d "$scratch/target/lib" ]]; then
+  [[ -d "$scratch/target/usr/lib" ]] || exit 1
+  if [[ -d "$scratch/target/lib/modules" ]]; then
+    mkdir -p "$scratch/target/usr/lib/modules"
+    for module in "$scratch/target/lib/modules/"*; do
+      [[ -e "$module" || -L "$module" ]] || continue
+      name=${module##*/}
+      [[ ! -e "$scratch/target/usr/lib/modules/$name" && ! -L "$scratch/target/usr/lib/modules/$name" ]] || {
+        echo "Conflicting kernel module directory: $name" >&2; exit 1
+      }
+      mv -- "$module" "$scratch/target/usr/lib/modules/"
+    done
+    rmdir -- "$scratch/target/lib/modules"
+  fi
+  rmdir -- "$scratch/target/lib" || {
+    echo "Unexpected files under /lib in target root filesystem" >&2; exit 1
+  }
+  ln -s usr/lib "$scratch/target/lib"
+else
+  echo "Missing /lib in target root filesystem" >&2; exit 1
+fi
+[[ -x "$scratch/target/sbin/init" && -x "$scratch/target/bin/sh" && -f "$scratch/target/lib/ld-linux-aarch64.so.1" ]] || {
+  echo "Target root filesystem has no working AArch64 init or dynamic loader" >&2; exit 1
+}
+
 dest="$pynq/pynq/overlays/base"
 install -d -m 0755 "$dest"
 cp -a "$asset/." "$dest/"
