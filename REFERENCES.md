@@ -12,3 +12,6 @@
 - [F3: Fight Flash Fraud](https://github.com/AltraMayor/f3/blob/master/doc/usage.rst) — F3 project. Used for: destructive SD-card capacity and authenticity qualification before image flashing.
 - [AUP-ZU3 getting started](https://xilinx.github.io/AUP-ZU3/getting_started.html) — AMD/Xilinx. Used for: physical SD boot, power, and PYNQ startup acceptance procedures.
 - [Zynq UltraScale+ boot modes](https://docs.amd.com/r/en-US/ug1085-zynq-ultrascale-trm/Boot-Modes) — AMD; UG1085 Rev 2.6. Used for: SD0 boot configuration and first-partition boot-image requirements.
+- [systemd: Building Images Safely](https://systemd.io/BUILDING_IMAGES/) — systemd project. Used for: resetting per-machine identities in distributable SD images.
+- [systemd machine-id](https://www.freedesktop.org/software/systemd/man/latest/machine-id.html) — systemd project. Used for: empty machine-ID initialization and D-Bus identity behavior on boot.
+- [OpenSSH ssh-keygen(1)](https://man.openbsd.org/ssh-keygen.1) — OpenBSD. Used for: generating unique missing SSH host keys with `ssh-keygen -A` before starting sshd.
