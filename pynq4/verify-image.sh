@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck modinfo; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck modinfo modprobe; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -217,6 +217,14 @@ if [[ "$uio_mode" == module ]]; then
   }
   grep -q '^extra/uio_pdrv_genirq.ko:' "$root/lib/modules/$kernel/modules.dep" || {
     echo "FAIL: generic UIO module is not indexed for loading" >&2; exit 1;
+  }
+  # The EDF module tree can contain another module with the same name.
+  # Verify that modprobe selects the ABI-matched module from extra/.
+  module_plan=$(modprobe -d "$root" -S "$kernel" --show-depends uio_pdrv_genirq) || {
+    echo "FAIL: modprobe cannot resolve generic UIO" >&2; exit 1;
+  }
+  [[ "$module_plan" == *"/extra/uio_pdrv_genirq.ko"* ]] || {
+    echo "FAIL: modprobe selects a different generic UIO module" >&2; exit 1;
   }
   grep -Fxq uio_pdrv_genirq "$root/etc/modules-load.d/pynq-uio.conf" || {
     echo "FAIL: generic UIO boot autoload is missing" >&2; exit 1;
