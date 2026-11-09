@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Run on a booted AUP-ZU3 using the PYNQ 4.0 virtual environment."""
 
+import gzip
 import importlib.metadata
 import os
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +28,24 @@ xrt = Path(os.environ.get("XILINX_XRT", "/opt/xilinx/xrt"))
 require((xrt / "bin" / "xclbinutil").is_file(), "XRT metadata utility is installed")
 os.environ["XILINX_XRT"] = str(xrt)
 os.environ["PATH"] = str(xrt / "bin") + os.pathsep + os.environ.get("PATH", "")
+
+config = Path("/proc/config.gz")
+require(config.is_file(), "running Linux kernel configuration is available")
+with gzip.open(config, "rt") as stream:
+    has_generic_uio = any(
+        line.strip() == "CONFIG_UIO_PDRV_GENIRQ=y" for line in stream
+    )
+require(has_generic_uio, "generic UIO platform interrupt driver is enabled")
+fabric = next(Path("/sys/firmware/devicetree/base").glob("fabric@*"), None)
+require(fabric is not None, "FPGA fabric interrupt node is in the device tree")
+uio = Path("/sys/class/uio")
+require(
+    any(
+        (dev / "device/of_node").resolve() == fabric.resolve()
+        for dev in uio.glob("uio*")
+    ),
+    "FPGA fabric interrupt is registered with UIO",
+)
 
 chosen = Path("/proc/device-tree/chosen/pynq_board")
 require(chosen.is_file(), "PYNQ board identifier is available")
@@ -52,7 +72,13 @@ require(base.is_file() and base.stat().st_size > 0, "base.bit is installed")
 metadata = base.with_suffix(".hwh")
 require(metadata.is_file() and metadata.stat().st_size > 0, "base.hwh is installed")
 
-overlay = BaseOverlay(str(base), download=True)
+with warnings.catch_warnings(record=True) as overlay_warnings:
+    warnings.simplefilter("always")
+    overlay = BaseOverlay(str(base), download=True)
+require(
+    not any("Could not find UIO device" in str(w.message) for w in overlay_warnings),
+    "all overlay interrupts have UIO devices",
+)
 require(overlay.is_loaded(), "AUP-ZU3 overlay programmed into the FPGA")
 require(bool(overlay.ip_dict), "FPGA overlay metadata contains mapped IP")
 require(hasattr(overlay, "leds") and hasattr(overlay, "buttons"), "AUP-ZU3 GPIO drivers initialized")
