@@ -196,10 +196,10 @@ board-validated.
    sudo bash verify-image.sh AUP-ZU3-8GB-4.0.0-overlay-candidate.img 8GB
    ```
 
-   This verifies the FAT and ext4 partitions, required EDF boot files,
+   This runs read-only FAT32 and ext4 filesystem-consistency checks before verifying the required EDF boot files,
    PYNQ 4.0.0 userspace, memory-specific device-tree mapping,
    the complete base overlay and board notebooks, and enabled Jupyter
-   and USB gadget startup services. It rejects a boot-only image
+   and USB gadget startup services. The image is attached through a read-only loop device. It rejects a boot-only image
    without the AUP-ZU3 base overlay. It does not modify the source images.
 
 2. Write each raw image to a separate 16 GB or larger microSD card.
