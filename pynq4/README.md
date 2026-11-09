@@ -216,12 +216,14 @@ board-validated.
    hardware:
 
    ```sh
-   /usr/local/share/pynq-venv/bin/python verify-board.py 4GB
+   sudo /usr/local/share/pynq-venv/bin/python verify-board.py 4GB
    # Run 8GB on the separate 8 GB board.
    ```
 
    The runtime test checks board identity, Linux DDR capacity, installed
-   PYNQ 4.0.0, and successful FPGA programming of the base overlay.
+   PYNQ 4.0.0, FPGA programming of the base overlay, and XRT buffer
+   allocation and synchronization. Root permissions are required for the
+   FPGA clock-register access.
    It must execute on the actual board, not the build host.
 
 4. Test JupyterLab access, FPGA GPIO and board peripherals, memory
