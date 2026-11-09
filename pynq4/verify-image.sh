@@ -93,6 +93,12 @@ case "$board:$bank" in
   *) echo "FAIL: unexpected high DDR bank: $bank" >&2; exit 1 ;;
 esac
 printf 'PASS: device-tree board identifier and DDR bank sizing\n'
+zocl_compat=$(fdtget -t s "$boot/system.dtb" /axi/zyxclmm_drm compatible 2>/dev/null || true)
+zocl_status=$(fdtget -t s "$boot/system.dtb" /axi/zyxclmm_drm status 2>/dev/null || true)
+[[ "$zocl_compat" == "xlnx,zocl" && "$zocl_status" == "okay" ]] || {
+  echo "FAIL: enabled XRT ZOCL device is absent from system.dtb" >&2; exit 1
+}
+printf 'PASS: XRT ZOCL device-tree binding\n'
 
 # Check the other partition after unmounting FAT to avoid overlapping loop mappings.
 umount "$scratch/boot"
@@ -124,6 +130,30 @@ done
   echo "FAIL: board-specific Xilinx Linux kernel modules are missing" >&2; exit 1
 }
 printf 'PASS: AArch64 executable headers and Xilinx kernel modules\n'
+
+# Linux boot alone is not sufficient: PYNQ needs a ZOCL DRM render device.
+kernel_dirs=( "$root/lib/modules/"*-xilinx-* )
+if (( ${#kernel_dirs[@]} != 1 )) || [[ ! -d "${kernel_dirs[0]}" ]]; then
+  echo "FAIL: expected exactly one Xilinx kernel module directory" >&2; exit 1
+fi
+kernel_release=${kernel_dirs[0]##*/}
+zocl_module="${kernel_dirs[0]}/extra/zocl.ko"
+[[ -s "$zocl_module" ]] || {
+  echo "FAIL: XRT ZOCL kernel module is missing" >&2; exit 1
+}
+LC_ALL=C readelf -h "$zocl_module" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+  echo "FAIL: ZOCL is not an AArch64 kernel module" >&2; exit 1
+}
+module_release=$(LC_ALL=C readelf -p .modinfo "$zocl_module" |
+  sed -n 's/.*vermagic=\([^[:space:]]*\).*/\1/p' | head -n 1)
+[[ "$module_release" == "$kernel_release" ]] || {
+  echo "FAIL: ZOCL vermagic $module_release differs from kernel $kernel_release" >&2; exit 1
+}
+[[ -f "$root/etc/modules-load.d/pynq-zocl.conf" ]] &&
+  grep -Fxq zocl "$root/etc/modules-load.d/pynq-zocl.conf" || {
+    echo "FAIL: ZOCL is not configured to load on boot" >&2; exit 1
+}
+printf 'PASS: matching ZOCL kernel module and autoload configuration\n'
 
 metadata=( "$root"/usr/local/share/pynq-venv/lib/python*/site-packages/pynq-4.0.0.dist-info/METADATA )
 [[ -f "${metadata[0]}" ]] || {
