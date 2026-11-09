@@ -10,6 +10,10 @@
 - [Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)  Docker. Used for: restoring verified image archives.
 - [dosfstools fsck.fat manual](https://github.com/dosfstools/dosfstools/blob/master/manpages/fsck.fat.8.in) — dosfstools. Used for: non-writing FAT32 consistency verification of release images.
 - [e2fsck manual](https://manpages.debian.org/testing/e2fsprogs/e2fsck.8.en.html) — e2fsprogs. Used for: forced non-writing ext4 consistency verification of release images.
+- [XRT setup environment script](https://github.com/Xilinx/XRT/blob/master/src/runtime_src/tools/scripts/setup.sh) — AMD/Xilinx. Used for: XRT runtime environment variables and explaining the dependence on installation metadata.
+- [PYNQ device discovery](https://github.com/Xilinx/PYNQ/blob/master/pynq/pl_server/device.py) — AMD/Xilinx. Used for: diagnosing embedded-device and XRT registration failures.
+- [Xilinx ZOCL device-tree integration](https://github.com/Xilinx/KRS/blob/main/sphinx/source/docs/howto.md) — AMD/Xilinx. Used for: the `xlnx,zocl` binding and XRT device discovery checks.
+- [XRT installation guidance](https://xilinx.github.io/XRT/master/html/install.html) — AMD/Xilinx. Used for: kernel driver and runtime installation requirements.
 - [GNU Coreutils: dd](https://www.gnu.org/software/coreutils/manual/html_node/dd-invocation.html) — GNU; Coreutils 9.11. Used for: synchronized SD writes, direct-I/O reads, exact byte-count readback and media qualification.
 - [F3: Fight Flash Fraud](https://github.com/AltraMayor/f3/blob/master/doc/usage.rst) — F3 project. Used for: destructive SD-card capacity and authenticity qualification before image flashing.
 - [AUP-ZU3 getting started](https://xilinx.github.io/AUP-ZU3/getting_started.html) — AMD/Xilinx. Used for: physical SD boot, power, and PYNQ startup acceptance procedures.
