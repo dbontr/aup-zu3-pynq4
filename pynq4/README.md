@@ -46,23 +46,29 @@ corresponding PYNQ 4 EDF output:
 ```sh
 unzip -p AUP-ZU3-3.1.1-8gb.zip AUP-ZU3-3.1.1-8gb.img > vendor-8gb.img
 sudo bash assemble-image.sh 8GB vendor-8gb.img \
-  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img zocl-8gb.ko
+  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img \
+  zocl-8gb.ko uio_pdrv_genirq-8gb.ko
 
 unzip -p AUP-ZU3-3.1.1-4gb.zip AUP-ZU3-3.1.1-4gb.img > vendor-4gb.img
 sudo bash assemble-image.sh 4GB vendor-4gb.img \
-  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img zocl-4gb.ko
+  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img \
+  zocl-4gb.ko uio_pdrv_genirq-4gb.ko
 ```
 
-The final argument is a ZOCL kernel module compiled from the matching XRT source against the exact kernel used by that board variant. The assembler checks its kernel version and AArch64 architecture, installs it with an updated module index, enables its startup loading, grants the `xilinx` user access to the render device, and provides the XRT utility path to PYNQ and Jupyter. A matching kernel release alone does not prove that all driver or FPGA operations will succeed on hardware.
+The fifth argument is the ZOCL kernel module compiled from the matching XRT source against the exact kernel used by the board variant. The sixth argument is an optional, separately compiled `uio_pdrv_genirq.ko` for kernels that lack built-in generic UIO interrupt support. The assembler validates the module name, kernel release and AArch64 architecture, installs both modules with an updated dependency index, and configures their boot-time loading. The generic UIO module uses `of_id=generic-uio` to bind the fabric device-tree node. The `xilinx` group receives read/write permission to UIO device files, and Jupyter starts after systemd module loading. XRT utilities and render-group access remain available to PYNQ and Jupyter.
 
-The board generator produces `edf_bsp/kernel.cfg` with
+If the EDF kernel already has `CONFIG_UIO_PDRV_GENIRQ=y`, omit the sixth argument. The image verifier inspects the embedded kernel configuration and accepts either the built-in driver or a compatible installed module with verified load, binding and permission settings. A matching kernel release alone cannot prove hardware behavior.
+
+The board generator produces `edf_bsp/kernel.cfg` requesting
 `CONFIG_UIO_PDRV_GENIRQ=y` and exports `PYNQ_BOARD_KCFG` to the
 EDF BitBake environment. The PYNQ kernel recipe applies this fragment
-so the `fabric` device-tree node can register an interrupt UIO device.
+for kernel builds that support it. When an existing EDF kernel lacks the
+driver, the assembler can instead install an externally compiled module
+whose insertion and device-tree binding have passed a live-board test.
 The boot argument `uio_pdrv_genirq.of_id=generic-uio` alone does not
-enable the kernel driver. The static image verifier reads the configuration
-embedded in the kernel `Image` and rejects a release with missing UIO driver
-support or an incorrect FPGA fabric interrupt node.
+enable an absent driver; a loadable module also requires an explicit
+`modprobe` option and boot-time loading. Static verification checks
+the actual image rather than trusting the board kernel fragment.
 
 The assembler requires root permissions to mount the disk images. It
 checks both MBR partition tables, verifies pinned SHA-256 digests of the
@@ -232,7 +238,10 @@ board-validated.
    The runtime test checks board identity, Linux DDR capacity, installed
    PYNQ 4.0.0, FPGA programming of the base overlay, and XRT buffer
    allocation and synchronization. It also checks the generic UIO kernel
-   driver, the FPGA fabric interrupt device, and interrupt registration.
+   driver (built-in or loaded), the FPGA fabric interrupt binding,
+   interrupt registration, and `xilinx`-group access to the UIO device.
+   The smoke test does not prove a PL-generated interrupt or DMA transfer;
+   these require separate physical-peripheral exercises.
    Root permissions are required for the FPGA clock-register access.
    It must execute on the actual board, not the build host.
 
