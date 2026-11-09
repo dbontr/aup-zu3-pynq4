@@ -20,3 +20,4 @@
 - [PYNQ ZOCL build recipe](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/sdbuild/boot/meta-pynq/recipes-xrt/zocl/zocl_git.bb) — AMD/Xilinx. Used for: version-pinned out-of-tree ZOCL driver sourcing for PYNQ 4.0.0.
 - [PYNQ v4 kernel configuration](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/sdbuild/boot/meta-pynq/recipes-kernel/linux/linux-xlnx/pynq.cfg) — AMD/Xilinx. Used for: generic UIO platform interrupt-driver configuration.
 - [Linux Userspace I/O HOWTO](https://docs.kernel.org/driver-api/uio-howto.html) — Linux kernel documentation. Used for: generic UIO platform-device and IRQ binding semantics.
+- [Linux kernel embedded configuration extractor](https://github.com/torvalds/linux/blob/v6.12/scripts/extract-ikconfig) — Linux kernel. Used for: locating and decoding the IKCFG kernel configuration embedded in AArch64 Image artifacts.
