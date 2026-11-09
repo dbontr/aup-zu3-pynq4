@@ -132,6 +132,44 @@ metadata=( "$root"/usr/local/share/pynq-venv/lib/python*/site-packages/pynq-4.0.
 }
 printf 'PASS: PYNQ 4.0.0 userspace package\n'
 
+# A structural boot check must not pass an image whose FPGA device is
+# invisible to PYNQ. ZOCL, XRT and the startup environment are coupled.
+module_dirs=( "$root/usr/lib/modules/"*-xilinx-* )
+[[ ${#module_dirs[@]} -eq 1 && -d "${module_dirs[0]}" ]] || {
+  echo "FAIL: expected exactly one Xilinx kernel module tree" >&2; exit 1
+}
+kernel_version=${module_dirs[0]##*/}
+zocl="${module_dirs[0]}/extra/zocl.ko"
+[[ -s "$zocl" && -f "${module_dirs[0]}/modules.dep" ]] || {
+  echo "FAIL: missing ZOCL module or module dependencies" >&2; exit 1
+}
+LC_ALL=C readelf -h "$zocl" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+  echo "FAIL: ZOCL module is not AArch64" >&2; exit 1
+}
+LC_ALL=C readelf -p .modinfo "$zocl" | grep -Fq "vermagic=$kernel_version " || {
+  echo "FAIL: ZOCL module kernel ABI mismatch" >&2; exit 1
+}
+grep -Fq 'extra/zocl.ko:' "${module_dirs[0]}/modules.dep" || {
+  echo "FAIL: depmod did not register ZOCL" >&2; exit 1
+}
+[[ -f "$root/etc/modules-load.d/zocl.conf" ]] &&
+  grep -Fxq zocl "$root/etc/modules-load.d/zocl.conf" || {
+  echo "FAIL: ZOCL is not configured to load at boot" >&2; exit 1
+}
+xrt="$root/opt/xilinx/xrt"
+[[ -d "$xrt/python" && -d "$xrt/lib" &&
+   -n "$(find "$xrt/lib" -maxdepth 1 -type f -name 'libxrt_core.so.*' -print -quit)" ]] || {
+  echo "FAIL: XRT userspace runtime is absent" >&2; exit 1
+}
+profile="$root/etc/profile.d/xrt_setup.sh"
+[[ -f "$profile" ]] &&
+  grep -Fq 'XILINX_XRT=/opt/xilinx/xrt' "$profile" &&
+  grep -Fq 'LD_LIBRARY_PATH=' "$profile" &&
+  grep -Fq 'PYTHONPATH=' "$profile" || {
+  echo "FAIL: XRT runtime environment is not initialized" >&2; exit 1
+}
+printf 'PASS: matching ZOCL module, boot autoload, and XRT runtime setup\n'
+
 overlay="$root/usr/local/share/pynq-venv/lib/python3.12/site-packages/pynq/overlays/base"
 for name in base.bit base.hwh base.dtbo base.py __init__.py; do
   [[ -s "$overlay/$name" ]] || {
