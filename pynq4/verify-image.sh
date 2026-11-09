@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -59,10 +59,18 @@ cleanup() {
   rmdir "$scratch/boot" "$scratch/root" "$scratch" 2>/dev/null || true
 }
 trap cleanup EXIT
-loop_device=$(losetup --find --partscan --show "$image")
+loop_device=$(losetup --read-only --find --partscan --show "$image")
 [[ -b "${loop_device}p1" && -b "${loop_device}p2" ]] || {
   echo "FAIL: loop partitions are unavailable" >&2; exit 1
 }
+# Validate both filesystem structures without modifying the release image.
+fsck.vfat -n "${loop_device}p1" || {
+  echo "FAIL: FAT32 boot filesystem consistency check failed" >&2; exit 1
+}
+e2fsck -fn "${loop_device}p2" || {
+  echo "FAIL: ext4 root filesystem consistency check failed" >&2; exit 1
+}
+printf 'PASS: FAT32 and ext4 filesystem consistency\n'
 mount -t vfat -o ro "${loop_device}p1" "$scratch/boot"
 
 boot="$scratch/boot"
