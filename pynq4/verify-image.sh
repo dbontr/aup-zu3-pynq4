@@ -146,6 +146,9 @@ vermagic=$(modinfo -F vermagic "$zocl")
 [[ "${vermagic%% *}" == "$kernel" ]] || {
   echo "FAIL: ZOCL kernel release differs from the image" >&2; exit 1;
 }
+LC_ALL=C readelf -h "$zocl" | grep -Eq "Machine:[[:space:]]*AArch64" || {
+  echo "FAIL: ZOCL module is not AArch64" >&2; exit 1;
+}
 grep -q "^extra/zocl.ko:" "${kernel_dirs[0]}/modules.dep" || {
   echo "FAIL: ZOCL is not indexed for module loading" >&2; exit 1;
 }
