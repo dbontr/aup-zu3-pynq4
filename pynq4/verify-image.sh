@@ -225,20 +225,21 @@ if [[ "$uio_mode" == module ]]; then
     "$root/etc/modprobe.d/pynq-uio.conf" || {
     echo "FAIL: generic UIO module lacks the device-tree match parameter" >&2; exit 1;
   }
-  grep -q '^xilinx:' "$root/etc/group" || {
-    echo "FAIL: xilinx group is missing" >&2; exit 1;
-  }
-  grep -Fxq 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", ATTR{name}=="fabric@A0000000", GROUP="xilinx", MODE="0660"' \
-    "$root/etc/udev/rules.d/90-pynq-uio.rules" || {
-    echo "FAIL: UIO userspace permissions are not configured" >&2; exit 1;
-  }
   unit="$root/etc/systemd/system/jupyter.service.d/10-uio.conf"
   grep -Fxq 'Requires=systemd-modules-load.service' "$unit" &&
     grep -Fxq 'After=systemd-modules-load.service' "$unit" || {
     echo "FAIL: Jupyter can start before generic UIO module loading" >&2; exit 1;
   }
-  printf 'PASS: ABI-matched generic UIO module, boot binding, device permissions and service order\n'
+  printf 'PASS: ABI-matched generic UIO module, boot binding and service order\n'
 fi
+grep -q '^xilinx:' "$root/etc/group" || {
+  echo "FAIL: xilinx group is missing" >&2; exit 1;
+}
+grep -Fxq 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", ATTR{name}=="fabric@A0000000", GROUP="xilinx", MODE="0660"' \
+  "$root/etc/udev/rules.d/90-pynq-uio.rules" || {
+  echo "FAIL: FPGA fabric UIO userspace permissions are not configured" >&2; exit 1;
+}
+printf 'PASS: restricted FPGA fabric UIO userspace permissions\n'
 
 overlay="$root/usr/local/share/pynq-venv/lib/python3.12/site-packages/pynq/overlays/base"
 for name in base.bit base.hwh base.dtbo base.py __init__.py; do
