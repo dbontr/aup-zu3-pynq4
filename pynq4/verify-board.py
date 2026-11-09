@@ -2,8 +2,10 @@
 """Run on a booted AUP-ZU3 using the PYNQ 4.0 virtual environment."""
 
 import gzip
+import grp
 import importlib.metadata
 import os
+import stat
 import sys
 import warnings
 from pathlib import Path
@@ -32,19 +34,32 @@ os.environ["PATH"] = str(xrt / "bin") + os.pathsep + os.environ.get("PATH", "")
 config = Path("/proc/config.gz")
 require(config.is_file(), "running Linux kernel configuration is available")
 with gzip.open(config, "rt") as stream:
-    has_generic_uio = any(
-        line.strip() == "CONFIG_UIO_PDRV_GENIRQ=y" for line in stream
-    )
-require(has_generic_uio, "generic UIO platform interrupt driver is enabled")
+    kernel_options = {line.strip() for line in stream}
+builtin_uio = "CONFIG_UIO_PDRV_GENIRQ=y" in kernel_options
+loaded_uio = Path("/sys/module/uio_pdrv_genirq").is_dir()
+require(
+    "CONFIG_UIO=y" in kernel_options and (builtin_uio or loaded_uio),
+    "generic UIO platform interrupt driver is built in or loaded",
+)
 fabric = next(Path("/sys/firmware/devicetree/base").glob("fabric@*"), None)
 require(fabric is not None, "FPGA fabric interrupt node is in the device tree")
 uio = Path("/sys/class/uio")
+fabric_uio = [
+    dev
+    for dev in uio.glob("uio*")
+    if (dev / "device/of_node").resolve() == fabric.resolve()
+]
+require(bool(fabric_uio), "FPGA fabric interrupt is registered with UIO")
 require(
-    any(
-        (dev / "device/of_node").resolve() == fabric.resolve()
-        for dev in uio.glob("uio*")
-    ),
-    "FPGA fabric interrupt is registered with UIO",
+    any(fabric.name in line for line in Path("/proc/interrupts").read_text().splitlines()),
+    "FPGA fabric interrupt is listed in /proc/interrupts",
+)
+device = Path("/dev") / fabric_uio[0].name
+device_stat = device.stat()
+require(
+    grp.getgrgid(device_stat.st_gid).gr_name == "xilinx"
+    and stat.S_IMODE(device_stat.st_mode) & 0o060 == 0o060,
+    "xilinx group has read/write access to the fabric UIO device",
 )
 
 chosen = Path("/proc/device-tree/chosen/pynq_board")
