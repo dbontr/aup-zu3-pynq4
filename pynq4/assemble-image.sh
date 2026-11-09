@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Assemble a board-specific PYNQ 4 SD image using verified AMD AUP-ZU3 assets.
-if (( EUID != 0 || $# != 4 )); then
-  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img>" >&2
+if (( EUID != 0 || $# != 5 )); then
+  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img> <matching-zocl.ko>" >&2
   exit 2
 fi
 variant=$1
@@ -21,12 +21,13 @@ esac
 vendor=$(realpath -e -- "$2")
 base=$(realpath -e -- "$3")
 output=$(realpath -m -- "$4")
-[[ -f "$vendor" && -f "$base" ]] || exit 2
+zocl=$(realpath -e -- "$5")
+[[ -f "$vendor" && -f "$base" && -f "$zocl" && ! -L "$zocl" ]] || exit 2
 [[ ! -e "$output" && ! -L "$output" ]] || { echo "Output exists" >&2; exit 2; }
 [[ "$vendor" != "$base" && "$vendor" != "$output" && "$base" != "$output" ]] || exit 2
 out_dir=$(dirname -- "$output")
 [[ -d "$out_dir" ]] || exit 2
-for tool in python3 cp mount umount mountpoint sha256sum flock fdtget; do
+for tool in python3 cp mount umount mountpoint sha256sum flock fdtget readelf depmod; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 
@@ -188,6 +189,50 @@ printf '%s\n' '[Service]' 'ExecStartPre=' \
   'ExecStartPre=/usr/bin/ssh-keygen -A' \
   'ExecStartPre=/usr/sbin/sshd -t' \
   > "$scratch/target/etc/systemd/system/ssh.service.d/10-host-keys.conf"
+
+# PYNQ 4's EmbeddedDevice uses XRT/ZOCL; a working FPGA manager alone
+# does not make the fabric visible to pyxrt.device(0).
+# Never reuse a module from a different PYNQ kernel build.
+module_dirs=( "$scratch/target/usr/lib/modules/"*-xilinx-* )
+if (( ${#module_dirs[@]} != 1 )) || [[ ! -d "${module_dirs[0]}" ]]; then
+  echo "Expected exactly one Xilinx kernel module directory" >&2
+  exit 1
+fi
+kernel_version=${module_dirs[0]##*/}
+LC_ALL=C readelf -h "$zocl" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+  echo "ZOCL module is not AArch64" >&2; exit 1
+}
+LC_ALL=C readelf -p .modinfo "$zocl" | grep -Fq "vermagic=$kernel_version " || {
+  echo "ZOCL vermagic does not match $kernel_version" >&2; exit 1
+}
+module_dest="${module_dirs[0]}/extra/zocl.ko"
+[[ ! -e "$module_dest" && ! -L "$module_dest" ]] || {
+  echo "ZOCL already installed: refusing to replace a pre-existing module" >&2; exit 1
+}
+install -d -m 0755 "$(dirname -- "$module_dest")"
+install -m 0644 "$zocl" "$module_dest"
+depmod -b "$scratch/target" "$kernel_version"
+install -d -m 0755 "$scratch/target/etc/modules-load.d"
+printf 'zocl\n' > "$scratch/target/etc/modules-load.d/zocl.conf"
+
+# EDF carries XRT libraries but may omit its /etc/profile.d integration.
+# Keep this entrypoint POSIX-shell-compatible: the PL reset service and
+# Jupyter's startup script both source the profile fragments.
+xrt="$scratch/target/opt/xilinx/xrt"
+[[ -d "$xrt/lib" && -d "$xrt/python" ]] || {
+  echo "Target PYNQ root lacks the required XRT libraries" >&2; exit 1
+}
+install -d -m 0755 "$scratch/target/etc/profile.d"
+cat > "$scratch/target/etc/profile.d/xrt_setup.sh" <<'XRT_PROFILE'
+# Xilinx XRT environment for PYNQ services and login sessions.
+if [ -d /opt/xilinx/xrt/lib ] && [ -d /opt/xilinx/xrt/python ]; then
+  export XILINX_XRT=/opt/xilinx/xrt
+  export LD_LIBRARY_PATH="/opt/xilinx/xrt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  export PYTHONPATH="/opt/xilinx/xrt/python${PYTHONPATH:+:$PYTHONPATH}"
+  export PATH="/opt/xilinx/xrt/bin:$PATH"
+fi
+XRT_PROFILE
+chmod 0644 "$scratch/target/etc/profile.d/xrt_setup.sh"
 
 umount "$scratch/target"
 umount "$scratch/vendor"
