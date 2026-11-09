@@ -8,6 +8,8 @@
 - [Docker run](https://docs.docker.com/reference/cli/docker/container/run/)  Docker. Used for: isolated EDA guest mounts, privileges and runtime configuration.
 - [Docker image save](https://docs.docker.com/reference/cli/docker/image/save/)  Docker. Used for: portable software-environment image archives.
 - [Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)  Docker. Used for: restoring verified image archives.
+- [dosfstools fsck.fat manual](https://github.com/dosfstools/dosfstools/blob/master/manpages/fsck.fat.8.in) — dosfstools. Used for: non-writing FAT32 consistency verification of release images.
+- [e2fsck manual](https://manpages.debian.org/testing/e2fsprogs/e2fsck.8.en.html) — e2fsprogs. Used for: forced non-writing ext4 consistency verification of release images.
 - [GNU Coreutils: dd](https://www.gnu.org/software/coreutils/manual/html_node/dd-invocation.html) — GNU; Coreutils 9.11. Used for: synchronized SD writes, direct-I/O reads, exact byte-count readback and media qualification.
 - [F3: Fight Flash Fraud](https://github.com/AltraMayor/f3/blob/master/doc/usage.rst) — F3 project. Used for: destructive SD-card capacity and authenticity qualification before image flashing.
 - [AUP-ZU3 getting started](https://xilinx.github.io/AUP-ZU3/getting_started.html) — AMD/Xilinx. Used for: physical SD boot, power, and PYNQ startup acceptance procedures.
