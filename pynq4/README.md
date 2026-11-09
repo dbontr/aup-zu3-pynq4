@@ -55,6 +55,13 @@ sudo bash assemble-image.sh 4GB vendor-4gb.img \
 
 The final argument is a ZOCL kernel module compiled from the matching XRT source against the exact kernel used by that board variant. The assembler checks its kernel version and AArch64 architecture, installs it with an updated module index, enables its startup loading, grants the `xilinx` user access to the render device, and provides the XRT utility path to PYNQ and Jupyter. A matching kernel release alone does not prove that all driver or FPGA operations will succeed on hardware.
 
+The board generator produces `edf_bsp/kernel.cfg` with
+`CONFIG_UIO_PDRV_GENIRQ=y` and exports `PYNQ_BOARD_KCFG` to the
+EDF BitBake environment. The PYNQ kernel recipe applies this fragment
+so the `fabric` device-tree node can register an interrupt UIO device.
+The boot argument `uio_pdrv_genirq.of_id=generic-uio` alone does not
+enable the kernel driver.
+
 The assembler requires root permissions to mount the disk images. It
 checks both MBR partition tables, verifies pinned SHA-256 digests of the
 manufacturer's variant-specific bitstream and hardware metadata, copies
@@ -222,8 +229,9 @@ board-validated.
 
    The runtime test checks board identity, Linux DDR capacity, installed
    PYNQ 4.0.0, FPGA programming of the base overlay, and XRT buffer
-   allocation and synchronization. Root permissions are required for the
-   FPGA clock-register access.
+   allocation and synchronization. It also checks the generic UIO kernel
+   driver, the FPGA fabric interrupt device, and interrupt registration.
+   Root permissions are required for the FPGA clock-register access.
    It must execute on the actual board, not the build host.
 
 4. Test JupyterLab access, FPGA GPIO and board peripherals, memory
