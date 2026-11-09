@@ -228,7 +228,7 @@ if [[ "$uio_mode" == module ]]; then
   grep -q '^xilinx:' "$root/etc/group" || {
     echo "FAIL: xilinx group is missing" >&2; exit 1;
   }
-  grep -Fxq 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", GROUP="xilinx", MODE="0660"' \
+  grep -Fxq 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", ATTR{name}=="fabric@A0000000", GROUP="xilinx", MODE="0660"' \
     "$root/etc/udev/rules.d/90-pynq-uio.rules" || {
     echo "FAIL: UIO userspace permissions are not configured" >&2; exit 1;
   }
