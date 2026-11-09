@@ -4,9 +4,9 @@
 import importlib.metadata
 import os
 import sys
+from pathlib import Path
 
 import numpy as np
-from pathlib import Path
 
 if len(sys.argv) != 2 or sys.argv[1] not in {"4GB", "8GB"}:
     sys.exit("Usage: verify-board.py {4GB|8GB}")
@@ -43,6 +43,7 @@ require(expected - 1 < gib <= expected + 0.2, "Linux DDR capacity: %.2f GiB" % g
 
 version = importlib.metadata.version("pynq")
 require(version == "4.0.0", "PYNQ release is 4.0.0")
+from pynq import allocate
 from pynq.overlays import base as board_base
 
 base = Path(board_base.__file__).resolve().parent / "base.bit"
@@ -61,7 +62,6 @@ if manager.is_file():
 
 # Check that XRT can allocate and synchronize a physically addressed buffer.
 # This does not substitute for a PL AXI DMA transfer test.
-from pynq import allocate
 
 buffer = allocate(shape=(4096,), dtype=np.uint8)
 try:
