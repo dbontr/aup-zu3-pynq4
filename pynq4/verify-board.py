@@ -4,6 +4,8 @@
 import importlib.metadata
 import os
 import sys
+
+import numpy as np
 from pathlib import Path
 
 if len(sys.argv) != 2 or sys.argv[1] not in {"4GB", "8GB"}:
@@ -59,7 +61,6 @@ if manager.is_file():
 
 # Check that XRT can allocate and synchronize a physically addressed buffer.
 # This does not substitute for a PL AXI DMA transfer test.
-import numpy as np
 from pynq import allocate
 
 buffer = allocate(shape=(4096,), dtype=np.uint8)
