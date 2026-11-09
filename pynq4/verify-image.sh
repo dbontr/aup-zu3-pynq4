@@ -95,7 +95,7 @@ esac
 printf 'PASS: device-tree board identifier and DDR bank sizing\n'
 zocl_compat=$(fdtget -t s "$boot/system.dtb" /axi/zyxclmm_drm compatible 2>/dev/null || true)
 zocl_status=$(fdtget -t s "$boot/system.dtb" /axi/zyxclmm_drm status 2>/dev/null || true)
-[[ "$zocl_compat" == "xlnx,zocl" && "$zocl_status" == "okay" ]] || {
+[[ "$zocl_compat" == "xlnx,zocl" && ( -z "$zocl_status" || "$zocl_status" == "okay" ) ]] || {
   echo "FAIL: enabled XRT ZOCL device is absent from system.dtb" >&2; exit 1
 }
 printf 'PASS: XRT ZOCL device-tree binding\n'
