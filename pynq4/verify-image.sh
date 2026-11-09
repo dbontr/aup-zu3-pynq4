@@ -82,6 +82,39 @@ grep -q 'kernel /Image' "$boot/extlinux/extlinux.conf"
 grep -q 'fdt /system.dtb' "$boot/extlinux/extlinux.conf"
 printf 'PASS: FAT32 boot contents\n'
 
+# The boot kernel embeds its configuration between IKCFG markers.
+# Validate the actual kernel payload, not only a build-time config fragment.
+python3 - "$boot/Image" <<'PY'
+import gzip
+import sys
+from pathlib import Path
+
+image = Path(sys.argv[1]).read_bytes()
+try:
+    begin = image.index(b"IKCFG_ST") + len(b"IKCFG_ST")
+    end = image.index(b"IKCFG_ED", begin)
+    kernel_config = set(gzip.decompress(image[begin:end]).splitlines())
+except (OSError, EOFError, ValueError) as exc:
+    sys.exit(f"FAIL: cannot read the embedded kernel configuration: {exc}")
+for option in (b"CONFIG_UIO=y", b"CONFIG_UIO_PDRV_GENIRQ=y"):
+    if option not in kernel_config:
+        sys.exit(f"FAIL: kernel missing {option.decode()}")
+print("PASS: kernel contains generic UIO interrupt support")
+PY
+
+[[ "$(fdtget -t s "$boot/system.dtb" /fabric@A0000000 compatible)" == generic-uio ]] || {
+  echo "FAIL: FPGA fabric UIO device-tree binding is missing" >&2; exit 1;
+}
+[[ "$(fdtget -t x "$boot/system.dtb" /fabric@A0000000 interrupts)" == "0 59 4" ]] || {
+  echo "FAIL: FPGA fabric interrupt routing differs from the board design" >&2; exit 1;
+}
+bootargs=$(fdtget -t s "$boot/system.dtb" /chosen bootargs)
+[[ "$bootargs" == *"uio_pdrv_genirq.of_id="* && "$bootargs" == *"generic-uio"* ]] || {
+  echo "FAIL: generic UIO driver is not enabled in kernel boot arguments" >&2; exit 1;
+}
+printf 'PASS: FPGA fabric interrupt binding and kernel boot arguments\n'
+
+
 found=$(fdtget -t s "$boot/system.dtb" /chosen pynq_board)
 [[ "$found" == "AUP-ZU3-$board" ]] || {
   echo "FAIL: device tree selects $found, expected AUP-ZU3-$board" >&2

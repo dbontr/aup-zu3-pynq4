@@ -48,6 +48,14 @@ EDF_MODE=custom
 EDF_BOOT_MACHINE=$machine
 EDF_LINUX_MACHINE=$machine
 BSP_XSA_PATH=base/base.xsa
+# Preserve the board kernel config path for the meta-pynq BitBake recipe.
+export BB_ENV_PASSTHROUGH_ADDITIONS="\${BB_ENV_PASSTHROUGH_ADDITIONS:-} PYNQ_BOARD_KCFG"
+EOF
+
+  # The generic UIO platform driver binds the fabric interrupt node.
+  cat > "$dest/edf_bsp/kernel.cfg" <<'EOF'
+CONFIG_UIO=y
+CONFIG_UIO_PDRV_GENIRQ=y
 EOF
 
   # The PetaLinux-only system-conf.dtsi include is absent from EDF.
