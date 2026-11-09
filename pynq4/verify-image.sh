@@ -84,7 +84,7 @@ printf 'PASS: FAT32 boot contents\n'
 
 # The boot kernel embeds its configuration between IKCFG markers.
 # Validate the actual kernel payload, not only a build-time config fragment.
-python3 - "$boot/Image" <<'PY'
+uio_mode=$(python3 - "$boot/Image" <<'PY'
 import gzip
 import sys
 from pathlib import Path
@@ -96,11 +96,12 @@ try:
     kernel_config = set(gzip.decompress(image[begin:end]).splitlines())
 except (OSError, EOFError, ValueError) as exc:
     sys.exit(f"FAIL: cannot read the embedded kernel configuration: {exc}")
-for option in (b"CONFIG_UIO=y", b"CONFIG_UIO_PDRV_GENIRQ=y"):
-    if option not in kernel_config:
-        sys.exit(f"FAIL: kernel missing {option.decode()}")
-print("PASS: kernel contains generic UIO interrupt support")
+if b"CONFIG_UIO=y" not in kernel_config:
+    sys.exit("FAIL: kernel lacks the UIO core")
+print("builtin" if b"CONFIG_UIO_PDRV_GENIRQ=y" in kernel_config else "module")
 PY
+)
+printf 'PASS: kernel UIO core available; generic UIO driver mode: %s\n' "$uio_mode"
 
 [[ "$(fdtget -t s "$boot/system.dtb" /fabric@A0000000 compatible)" == generic-uio ]] || {
   echo "FAIL: FPGA fabric UIO device-tree binding is missing" >&2; exit 1;
@@ -199,6 +200,45 @@ grep -q "^PATH=\"/opt/xilinx/xrt/bin:" "$root/etc/environment" &&
   echo "FAIL: PYNQ startup lacks XRT environment settings" >&2; exit 1;
 }
 printf "PASS: ZOCL kernel ABI, autoload, render access and XRT utilities\n"
+
+# A modular generic UIO driver must be ABI-compatible and load during boot
+# with the device-tree compatible string, before PYNQ starts.
+if [[ "$uio_mode" == module ]]; then
+  uio="$root/lib/modules/$kernel/extra/uio_pdrv_genirq.ko"
+  [[ -s "$uio" && "$(modinfo -F name "$uio")" == uio_pdrv_genirq ]] || {
+    echo "FAIL: generic UIO module is not installed" >&2; exit 1;
+  }
+  uio_vermagic=$(modinfo -F vermagic "$uio")
+  [[ "$uio_vermagic" == "$kernel "* ]] || {
+    echo "FAIL: generic UIO module kernel ABI differs from image" >&2; exit 1;
+  }
+  LC_ALL=C readelf -h "$uio" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+    echo "FAIL: generic UIO module is not AArch64" >&2; exit 1;
+  }
+  grep -q '^extra/uio_pdrv_genirq.ko:' "$root/lib/modules/$kernel/modules.dep" || {
+    echo "FAIL: generic UIO module is not indexed for loading" >&2; exit 1;
+  }
+  grep -Fxq uio_pdrv_genirq "$root/etc/modules-load.d/pynq-uio.conf" || {
+    echo "FAIL: generic UIO boot autoload is missing" >&2; exit 1;
+  }
+  grep -Fxq 'options uio_pdrv_genirq of_id=generic-uio' \
+    "$root/etc/modprobe.d/pynq-uio.conf" || {
+    echo "FAIL: generic UIO module lacks the device-tree match parameter" >&2; exit 1;
+  }
+  grep -q '^xilinx:' "$root/etc/group" || {
+    echo "FAIL: xilinx group is missing" >&2; exit 1;
+  }
+  grep -Fxq 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", GROUP="xilinx", MODE="0660"' \
+    "$root/etc/udev/rules.d/90-pynq-uio.rules" || {
+    echo "FAIL: UIO userspace permissions are not configured" >&2; exit 1;
+  }
+  unit="$root/etc/systemd/system/jupyter.service.d/10-uio.conf"
+  grep -Fxq 'Requires=systemd-modules-load.service' "$unit" &&
+    grep -Fxq 'After=systemd-modules-load.service' "$unit" || {
+    echo "FAIL: Jupyter can start before generic UIO module loading" >&2; exit 1;
+  }
+  printf 'PASS: ABI-matched generic UIO module, boot binding, device permissions and service order\n'
+fi
 
 overlay="$root/usr/local/share/pynq-venv/lib/python3.12/site-packages/pynq/overlays/base"
 for name in base.bit base.hwh base.dtbo base.py __init__.py; do
