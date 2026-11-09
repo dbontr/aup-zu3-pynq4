@@ -60,7 +60,9 @@ The board generator produces `edf_bsp/kernel.cfg` with
 EDF BitBake environment. The PYNQ kernel recipe applies this fragment
 so the `fabric` device-tree node can register an interrupt UIO device.
 The boot argument `uio_pdrv_genirq.of_id=generic-uio` alone does not
-enable the kernel driver.
+enable the kernel driver. The static image verifier reads the configuration
+embedded in the kernel `Image` and rejects a release with missing UIO driver
+support or an incorrect FPGA fabric interrupt node.
 
 The assembler requires root permissions to mount the disk images. It
 checks both MBR partition tables, verifies pinned SHA-256 digests of the
