@@ -46,23 +46,36 @@ corresponding PYNQ 4 EDF output:
 ```sh
 unzip -p AUP-ZU3-3.1.1-8gb.zip AUP-ZU3-3.1.1-8gb.img > vendor-8gb.img
 sudo bash assemble-image.sh 8GB vendor-8gb.img \
-  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img
+  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img \
+  zocl-matching-8gb-kernel.ko
 
 unzip -p AUP-ZU3-3.1.1-4gb.zip AUP-ZU3-3.1.1-4gb.img > vendor-4gb.img
 sudo bash assemble-image.sh 4GB vendor-4gb.img \
-  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img
+  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img \
+  zocl-matching-4gb-kernel.ko
 ```
 
 The assembler requires root permissions to mount the disk images. It
 checks both MBR partition tables, verifies pinned SHA-256 digests of the
 manufacturer's variant-specific bitstream and hardware metadata, copies
-to a distinct output path, and invokes the static image verifier. A failure
+to a distinct output path, installs a ZOCL module built for that EDF image's
+exact kernel, and invokes the static image verifier. The ZOCL input is a
+separate artifact from the matching Linux build, not a module extracted from
+the older PYNQ 3.1.1 image. Its AArch64 ELF header and kernel `vermagic`
+are checked before installation; `depmod` indexes the module and systemd
+loads it during boot. The assembler also supplies the missing XRT profile
+integration consumed by the PL-state reset and Jupyter startup scripts.
+The build host needs `depmod` (from `kmod`) and `readelf` (from `binutils`). A failure
 does not overwrite the source images.
 
 The assembled images are retained outside this repository. The sanitized image manifest records checksums and build provenance without private artifact identifiers.
 The images include
-the board overlay and example notebooks. Neither image has passed a
-physical boot test. The 4 GB configuration remains hardware-untested
+the board overlay and example notebooks. The revised 8 GB image has
+successfully booted from verified SD media and initialized its full DDR
+configuration, but the XRT/ZOCL device remained unavailable: the module and
+XRT profile were omitted from the image. This is a **release-blocking runtime
+failure**; the corrected image produced by the updated assembler has not yet
+been reflashed or tested. The 4 GB configuration remains hardware-untested
 until a compatible board is available.
 
 The manufacturer overlay is built with Vivado 2024.1, while the boot
@@ -202,6 +215,10 @@ board-validated.
    and USB gadget services. The image is attached through a read-only
    loop device. The verifier rejects a boot-only image without the
    AUP-ZU3 base overlay and does not modify the source image.
+   The release gate now also requires matching AArch64 ZOCL driver
+   integration, module-dependency registration, boot-time module loading,
+   and an XRT environment profile. Earlier structurally bootable images
+   lacking those components must not pass final qualification.
 
 2. Write each raw image to a separate 16 GB or larger microSD card.
    Set the physical board's BOOT switch to SD. Use a supply providing
