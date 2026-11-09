@@ -238,7 +238,7 @@ if [[ -n "$uio_module_src" ]]; then
   printf '%s\n' uio_pdrv_genirq > "$scratch/target/etc/modules-load.d/pynq-uio.conf"
   printf '%s\n' 'options uio_pdrv_genirq of_id=generic-uio' \
     > "$scratch/target/etc/modprobe.d/pynq-uio.conf"
-  printf '%s\n' 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", GROUP="xilinx", MODE="0660"' \
+  printf '%s\n' 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", ATTR{name}=="fabric@A0000000", GROUP="xilinx", MODE="0660"' \
     > "$scratch/target/etc/udev/rules.d/90-pynq-uio.rules"
   printf '%s\n' '[Unit]' 'Requires=systemd-modules-load.service' \
     'After=systemd-modules-load.service' \
