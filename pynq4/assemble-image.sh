@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Assemble a board-specific PYNQ 4 SD image using verified AMD AUP-ZU3 assets.
-if (( EUID != 0 || $# != 4 )); then
-  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img>" >&2
+if (( EUID != 0 || ($# != 4 && $# != 5) )); then
+  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img> [zocl.ko]" >&2
   exit 2
 fi
 variant=$1
@@ -21,12 +21,17 @@ esac
 vendor=$(realpath -e -- "$2")
 base=$(realpath -e -- "$3")
 output=$(realpath -m -- "$4")
+zocl_source=
+if (( $# == 5 )); then
+  zocl_source=$(realpath -e -- "$5")
+  [[ -f "$zocl_source" ]] || { echo "ZOCL kernel module is not a regular file" >&2; exit 2; }
+fi
 [[ -f "$vendor" && -f "$base" ]] || exit 2
 [[ ! -e "$output" && ! -L "$output" ]] || { echo "Output exists" >&2; exit 2; }
 [[ "$vendor" != "$base" && "$vendor" != "$output" && "$base" != "$output" ]] || exit 2
 out_dir=$(dirname -- "$output")
 [[ -d "$out_dir" ]] || exit 2
-for tool in python3 cp mount umount mountpoint sha256sum flock fdtget; do
+for tool in python3 cp mount umount mountpoint sha256sum flock fdtget readelf install sed; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 
@@ -126,6 +131,31 @@ fi
 [[ -x "$scratch/target/sbin/init" && -x "$scratch/target/bin/sh" && -f "$scratch/target/lib/ld-linux-aarch64.so.1" ]] || {
   echo "Target root filesystem has no working AArch64 init or dynamic loader" >&2; exit 1
 }
+
+# XRT requires the ZOCL kernel module built against this exact EDF kernel.
+# A separately supplied module must come from the matching EDF boot build.
+kernel_dirs=( "$scratch/target/lib/modules/"*-xilinx-* )
+if (( ${#kernel_dirs[@]} != 1 )) || [[ ! -d "${kernel_dirs[0]}" ]]; then
+  echo "Expected exactly one Xilinx kernel module directory" >&2; exit 1
+fi
+kernel_release=${kernel_dirs[0]##*/}
+zocl_module="${kernel_dirs[0]}/extra/zocl.ko"
+if [[ -n "$zocl_source" ]]; then
+  install -D -m 0644 -- "$zocl_source" "$zocl_module"
+fi
+[[ -s "$zocl_module" ]] || {
+  echo "Missing ZOCL module for $kernel_release; supply the matching EDF zocl.ko" >&2; exit 1
+}
+LC_ALL=C readelf -h "$zocl_module" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+  echo "ZOCL module is not AArch64" >&2; exit 1
+}
+module_release=$(LC_ALL=C readelf -p .modinfo "$zocl_module" |
+  sed -n 's/.*vermagic=\([^[:space:]]*\).*/\1/p' | head -n 1)
+[[ "$module_release" == "$kernel_release" ]] || {
+  echo "ZOCL kernel mismatch: module $module_release, image $kernel_release" >&2; exit 1
+}
+install -d -m 0755 "$scratch/target/etc/modules-load.d"
+printf 'zocl\n' > "$scratch/target/etc/modules-load.d/pynq-zocl.conf"
 
 dest="$pynq/pynq/overlays/base"
 install -d -m 0755 "$dest"
