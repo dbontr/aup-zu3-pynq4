@@ -59,6 +59,31 @@ manufacturer's variant-specific bitstream and hardware metadata, copies
 to a distinct output path, and invokes the static image verifier. A failure
 does not overwrite the source images.
 
+### XRT programmable-logic support
+
+PYNQ 4 uses XRT and the ZOCL kernel module for FPGA device discovery.
+Each board definition includes an enabled `xlnx,zocl` node under the
+ZynqMP AXI bus. Rebuild the EDF device tree after regenerating the board
+definitions; an older `system.dtb` is not sufficient.
+
+The image must contain `zocl.ko` built against the **exact** kernel used by
+the corresponding EDF image. When the EDF root filesystem does not contain
+that module, supply the matching file from
+`sdbuild/output/boot/AUP-ZU3-8GB/zocl.ko` or the equivalent 4 GB build:
+
+```sh
+sudo bash assemble-image.sh 8GB vendor-8gb.img \
+  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img \
+  output/boot/AUP-ZU3-8GB/zocl.ko
+```
+
+The assembler rejects a missing or kernel-incompatible module and configures
+its boot-time loading. The offline verifier rejects images without the ZOCL
+device-tree node, the matching kernel module, or its autoload configuration.
+A successful verifier result still requires confirmation on hardware that
+`/dev/dri/renderD128` exists and that PYNQ enumerates the embedded device.
+Do not distribute an image until FPGA programming succeeds.
+
 The assembled images are retained outside this repository. The sanitized image manifest records checksums and build provenance without private artifact identifiers.
 The images include
 the board overlay and example notebooks. Neither image has passed a
