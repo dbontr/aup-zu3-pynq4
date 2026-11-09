@@ -57,6 +57,17 @@ EOF
         -e 's/PHY_TYPE_DP/6/g' \
         -e 's/PHY_TYPE_USB3/4/g' > "$dest/edf_bsp/board.dtsi"
 
+  # XRT discovers Zynq programmable logic through the ZOCL DRM device.
+  # The vendor device tree configures PS peripherals but does not declare it.
+  cat >> "$dest/edf_bsp/board.dtsi" <<'DTS'
+&amba {
+    zyxclmm_drm {
+        compatible = "xlnx,zocl";
+        status = "okay";
+    };
+};
+DTS
+
   cat > "$dest/DDR-CONFIG.txt" <<EOF
 Memory variant: $size GB
 Vendor source: $vendor_sha
