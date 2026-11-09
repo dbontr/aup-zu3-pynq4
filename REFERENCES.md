@@ -21,3 +21,7 @@
 - [PYNQ v4 kernel configuration](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/sdbuild/boot/meta-pynq/recipes-kernel/linux/linux-xlnx/pynq.cfg) — AMD/Xilinx. Used for: generic UIO platform interrupt-driver configuration.
 - [Linux Userspace I/O HOWTO](https://docs.kernel.org/driver-api/uio-howto.html) — Linux kernel documentation. Used for: generic UIO platform-device and IRQ binding semantics.
 - [Linux kernel embedded configuration extractor](https://github.com/torvalds/linux/blob/v6.12/scripts/extract-ikconfig) — Linux kernel. Used for: locating and decoding the IKCFG kernel configuration embedded in AArch64 Image artifacts.
+- [modprobe.d(5)](https://man7.org/linux/man-pages/man5/modprobe.d.5.html) — kmod. Used for: module parameter configuration for `uio_pdrv_genirq`.
+- [depmod(8)](https://man7.org/linux/man-pages/man8/depmod.8.html) — kmod. Used for: indexing installed AArch64 kernel modules in the SD root filesystem.
+- [modules-load.d(5)](https://www.freedesktop.org/software/systemd/man/latest/modules-load.d.html) — systemd. Used for: deterministic generic UIO module loading during boot.
+- [udev(7)](https://www.freedesktop.org/software/systemd/man/latest/udev.html) — systemd. Used for: assigning group access to dynamically created UIO devices.
