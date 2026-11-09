@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Assemble a board-specific PYNQ 4 SD image using verified AMD AUP-ZU3 assets.
-if (( EUID != 0 || $# != 5 )); then
-  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img> <zocl.ko>" >&2
+if (( EUID != 0 || $# < 5 || $# > 6 )); then
+  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img> <zocl.ko> [uio_pdrv_genirq.ko]" >&2
   exit 2
 fi
 variant=$1
@@ -22,7 +22,15 @@ vendor=$(realpath -e -- "$2")
 base=$(realpath -e -- "$3")
 output=$(realpath -m -- "$4")
 module_src=$(realpath -e -- "$5")
+uio_module_src=
+if (( $# == 6 )); then
+  uio_module_src=$(realpath -e -- "$6")
+fi
 [[ -f "$vendor" && -f "$base" && -s "$module_src" ]] || exit 2
+if [[ -n "$uio_module_src" ]]; then
+  [[ -s "$uio_module_src" ]] || exit 2
+  [[ "$uio_module_src" != "$module_src" && "$uio_module_src" != "$output" && "$uio_module_src" != "$vendor" && "$uio_module_src" != "$base" ]] || exit 2
+fi
 [[ ! -e "$output" && ! -L "$output" ]] || { echo "Output exists" >&2; exit 2; }
 [[ "$vendor" != "$base" && "$vendor" != "$output" && "$base" != "$output" && "$module_src" != "$output" && "$module_src" != "$vendor" && "$module_src" != "$base" ]] || exit 2
 out_dir=$(dirname -- "$output")
@@ -209,10 +217,45 @@ LC_ALL=C readelf -h "$module_src" | grep -Eq "Machine:[[:space:]]*AArch64" || {
   echo "XRT xclbinutil is missing" >&2; exit 1;
 }
 install -D -m 0644 "$module_src" "$kernel_dir/extra/zocl.ko"
+# The FPGA fabric UIO device must be accessible to the normal PYNQ user,
+# whether its platform driver is built into the kernel or modular.
+grep -q '^xilinx:' "$scratch/target/etc/group" || {
+  echo "Missing xilinx group for UIO device access" >&2; exit 1;
+}
+install -d -m 0755 "$scratch/target/etc/udev/rules.d"
+printf '%s\n' 'SUBSYSTEM=="uio", KERNEL=="uio[0-9]*", ATTR{name}=="fabric@A0000000", GROUP="xilinx", MODE="0660"' \
+  > "$scratch/target/etc/udev/rules.d/90-pynq-uio.rules"
+if [[ -n "$uio_module_src" ]]; then
+  [[ "$(modinfo -F name "$uio_module_src")" == uio_pdrv_genirq ]] || {
+    echo "Invalid generic UIO module" >&2; exit 1;
+  }
+  uio_vermagic=$(modinfo -F vermagic "$uio_module_src")
+  [[ "$uio_vermagic" == "$kernel "* ]] || {
+    echo "Generic UIO kernel version mismatch" >&2; exit 1;
+  }
+  LC_ALL=C readelf -h "$uio_module_src" | grep -Eq 'Machine:[[:space:]]*AArch64' || {
+    echo "Generic UIO module must contain AArch64 code" >&2; exit 1;
+  }
+  install -D -m 0644 "$uio_module_src" "$kernel_dir/extra/uio_pdrv_genirq.ko"
+  install -d -m 0755 "$scratch/target/etc/modules-load.d" \
+    "$scratch/target/etc/modprobe.d" \
+    "$scratch/target/etc/systemd/system/jupyter.service.d"
+  printf '%s\n' uio_pdrv_genirq > "$scratch/target/etc/modules-load.d/pynq-uio.conf"
+  printf '%s\n' 'options uio_pdrv_genirq of_id=generic-uio' \
+    > "$scratch/target/etc/modprobe.d/pynq-uio.conf"
+  printf '%s\n' '[Unit]' 'Requires=systemd-modules-load.service' \
+    'After=systemd-modules-load.service' \
+    > "$scratch/target/etc/systemd/system/jupyter.service.d/10-uio.conf"
+fi
 depmod -b "$scratch/target" "$kernel"
 grep -q "^extra/zocl.ko:" "$kernel_dir/modules.dep" || {
   echo "ZOCL module dependencies are not indexed" >&2; exit 1;
 }
+if [[ -n "$uio_module_src" ]]; then
+  grep -q '^extra/uio_pdrv_genirq.ko:' "$kernel_dir/modules.dep" || {
+    echo "Generic UIO module dependencies are not indexed" >&2; exit 1;
+  }
+fi
 install -d -m 0755 "$scratch/target/etc/modules-load.d"
 printf "zocl\n" > "$scratch/target/etc/modules-load.d/pynq-zocl.conf"
 group_file="$scratch/target/etc/group"
