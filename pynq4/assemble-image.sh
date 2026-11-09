@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Assemble a board-specific PYNQ 4 SD image using verified AMD AUP-ZU3 assets.
-if (( EUID != 0 || $# != 4 )); then
-  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img>" >&2
+if (( EUID != 0 || $# != 5 )); then
+  echo "Usage: sudo bash assemble-image.sh {4GB|8GB} <official-3.1.1.img> <pynq-4.0.0.img> <output.img> <zocl.ko>" >&2
   exit 2
 fi
 variant=$1
@@ -21,12 +21,13 @@ esac
 vendor=$(realpath -e -- "$2")
 base=$(realpath -e -- "$3")
 output=$(realpath -m -- "$4")
-[[ -f "$vendor" && -f "$base" ]] || exit 2
+module_src=$(realpath -e -- "$5")
+[[ -f "$vendor" && -f "$base" && -s "$module_src" ]] || exit 2
 [[ ! -e "$output" && ! -L "$output" ]] || { echo "Output exists" >&2; exit 2; }
-[[ "$vendor" != "$base" && "$vendor" != "$output" && "$base" != "$output" ]] || exit 2
+[[ "$vendor" != "$base" && "$vendor" != "$output" && "$base" != "$output" && "$module_src" != "$output" && "$module_src" != "$vendor" && "$module_src" != "$base" ]] || exit 2
 out_dir=$(dirname -- "$output")
 [[ -d "$out_dir" ]] || exit 2
-for tool in python3 cp mount umount mountpoint sha256sum flock fdtget; do
+for tool in python3 cp mount umount mountpoint sha256sum flock fdtget modinfo depmod readelf; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 
@@ -188,6 +189,46 @@ printf '%s\n' '[Service]' 'ExecStartPre=' \
   'ExecStartPre=/usr/bin/ssh-keygen -A' \
   'ExecStartPre=/usr/sbin/sshd -t' \
   > "$scratch/target/etc/systemd/system/ssh.service.d/10-host-keys.conf"
+
+# PYNQ 4 uses the XRT render device for FPGA programming and DMA buffers.
+# Install the ZOCL module built for this exact Xilinx kernel and expose XRT
+# utilities to both login shells and the Jupyter startup environment.
+shopt -s nullglob
+kernel_dirs=( "$scratch/target/usr/lib/modules/"*-xilinx-* )
+shopt -u nullglob
+(( ${#kernel_dirs[@]} == 1 )) || { echo "Expected one Xilinx kernel module tree" >&2; exit 1; }
+kernel_dir=${kernel_dirs[0]}
+kernel=${kernel_dir##*/}
+[[ "$(modinfo -F name "$module_src")" == zocl ]] || { echo "Invalid ZOCL module" >&2; exit 1; }
+vermagic=$(modinfo -F vermagic "$module_src")
+[[ "${vermagic%% *}" == "$kernel" ]] || { echo "ZOCL kernel version mismatch" >&2; exit 1; }
+LC_ALL=C readelf -h "$module_src" | grep -Eq "Machine:[[:space:]]*AArch64" || {
+  echo "ZOCL must contain AArch64 code" >&2; exit 1;
+}
+[[ -x "$scratch/target/opt/xilinx/xrt/bin/xclbinutil" ]] || {
+  echo "XRT xclbinutil is missing" >&2; exit 1;
+}
+install -D -m 0644 "$module_src" "$kernel_dir/extra/zocl.ko"
+depmod -b "$scratch/target" "$kernel"
+grep -q "^extra/zocl.ko:" "$kernel_dir/modules.dep" || {
+  echo "ZOCL module dependencies are not indexed" >&2; exit 1;
+}
+install -d -m 0755 "$scratch/target/etc/modules-load.d"
+printf "zocl\n" > "$scratch/target/etc/modules-load.d/pynq-zocl.conf"
+group_file="$scratch/target/etc/group"
+grep -q "^render:" "$group_file" || { echo "Render group is missing" >&2; exit 1; }
+if ! grep -Eq "^render:[^:]*:[0-9]+:(.*,)?xilinx(,|$)" "$group_file"; then
+  sed -i "/^render:/s/$/,xilinx/; /^render:[^:]*:[^:]*:,xilinx$/s/:,xilinx$/:xilinx/" "$group_file"
+fi
+grep -Eq "^render:[^:]*:[0-9]+:(.*,)?xilinx(,|$)" "$group_file" || exit 1
+env_file="$scratch/target/etc/environment"
+[[ -f "$env_file" ]] && grep -q "^PATH=\"" "$env_file" || {
+  echo "Expected a PATH setting in /etc/environment" >&2; exit 1;
+}
+grep -q "^PATH=\"/opt/xilinx/xrt/bin:" "$env_file" ||
+  sed -i "s#^PATH=\"#PATH=\"/opt/xilinx/xrt/bin:#" "$env_file"
+grep -Fxq "XILINX_XRT=\"/opt/xilinx/xrt\"" "$env_file" ||
+  printf "XILINX_XRT=\"/opt/xilinx/xrt\"\n" >> "$env_file"
 
 umount "$scratch/target"
 umount "$scratch/vendor"

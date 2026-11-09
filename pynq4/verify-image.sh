@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck modinfo; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -131,6 +131,41 @@ metadata=( "$root"/usr/local/share/pynq-venv/lib/python*/site-packages/pynq-4.0.
   exit 1
 }
 printf 'PASS: PYNQ 4.0.0 userspace package\n'
+
+# A working Python package is insufficient if its kernel XRT driver is absent.
+shopt -s nullglob
+kernel_dirs=( "$root/lib/modules/"*-xilinx-* )
+shopt -u nullglob
+(( ${#kernel_dirs[@]} == 1 )) || { echo "FAIL: ambiguous Xilinx kernel" >&2; exit 1; }
+kernel=${kernel_dirs[0]##*/}
+zocl="${kernel_dirs[0]}/extra/zocl.ko"
+[[ -s "$zocl" && "$(modinfo -F name "$zocl")" == zocl ]] || {
+  echo "FAIL: ZOCL module is unavailable" >&2; exit 1;
+}
+vermagic=$(modinfo -F vermagic "$zocl")
+[[ "${vermagic%% *}" == "$kernel" ]] || {
+  echo "FAIL: ZOCL kernel release differs from the image" >&2; exit 1;
+}
+LC_ALL=C readelf -h "$zocl" | grep -Eq "Machine:[[:space:]]*AArch64" || {
+  echo "FAIL: ZOCL module is not AArch64" >&2; exit 1;
+}
+grep -q "^extra/zocl.ko:" "${kernel_dirs[0]}/modules.dep" || {
+  echo "FAIL: ZOCL is not indexed for module loading" >&2; exit 1;
+}
+grep -Fxq zocl "$root/etc/modules-load.d/pynq-zocl.conf" || {
+  echo "FAIL: ZOCL autoload configuration is missing" >&2; exit 1;
+}
+[[ -x "$root/opt/xilinx/xrt/bin/xclbinutil" ]] || {
+  echo "FAIL: XRT metadata utility is missing" >&2; exit 1;
+}
+grep -Eq "^render:[^:]*:[0-9]+:(.*,)?xilinx(,|$)" "$root/etc/group" || {
+  echo "FAIL: xilinx user is not a render-group member" >&2; exit 1;
+}
+grep -q "^PATH=\"/opt/xilinx/xrt/bin:" "$root/etc/environment" &&
+  grep -Fxq "XILINX_XRT=\"/opt/xilinx/xrt\"" "$root/etc/environment" || {
+  echo "FAIL: PYNQ startup lacks XRT environment settings" >&2; exit 1;
+}
+printf "PASS: ZOCL kernel ABI, autoload, render access and XRT utilities\n"
 
 overlay="$root/usr/local/share/pynq-venv/lib/python3.12/site-packages/pynq/overlays/base"
 for name in base.bit base.hwh base.dtbo base.py __init__.py; do

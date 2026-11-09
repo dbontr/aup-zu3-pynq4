@@ -46,12 +46,14 @@ corresponding PYNQ 4 EDF output:
 ```sh
 unzip -p AUP-ZU3-3.1.1-8gb.zip AUP-ZU3-3.1.1-8gb.img > vendor-8gb.img
 sudo bash assemble-image.sh 8GB vendor-8gb.img \
-  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img
+  AUP-ZU3-8GB-4.0.0.img AUP-ZU3-8GB-4.0.0-overlay-candidate.img zocl-8gb.ko
 
 unzip -p AUP-ZU3-3.1.1-4gb.zip AUP-ZU3-3.1.1-4gb.img > vendor-4gb.img
 sudo bash assemble-image.sh 4GB vendor-4gb.img \
-  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img
+  AUP-ZU3-4GB-4.0.0.img AUP-ZU3-4GB-4.0.0-overlay-candidate.img zocl-4gb.ko
 ```
+
+The final argument is a ZOCL kernel module compiled from the matching XRT source against the exact kernel used by that board variant. The assembler checks its kernel version and AArch64 architecture, installs it with an updated module index, enables its startup loading, grants the `xilinx` user access to the render device, and provides the XRT utility path to PYNQ and Jupyter. A matching kernel release alone does not prove that all driver or FPGA operations will succeed on hardware.
 
 The assembler requires root permissions to mount the disk images. It
 checks both MBR partition tables, verifies pinned SHA-256 digests of the
@@ -61,8 +63,7 @@ does not overwrite the source images.
 
 The assembled images are retained outside this repository. The sanitized image manifest records checksums and build provenance without private artifact identifiers.
 The images include
-the board overlay and example notebooks. Neither image has passed a
-physical boot test. The 4 GB configuration remains hardware-untested
+the board overlay and example notebooks. The 8 GB configuration has booted Linux on the actual board, recognized 7,940 MiB RAM, and loaded the base PYNQ 4.0 overlay with ZOCL. The integrated image candidate still requires its own flash, cold boot and peripheral acceptance checks. The 4 GB configuration remains hardware-untested
 until a compatible board is available.
 
 The manufacturer overlay is built with Vivado 2024.1, while the boot
