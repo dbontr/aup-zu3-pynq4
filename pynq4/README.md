@@ -253,7 +253,8 @@ board-validated.
    ```
 
    The runtime test checks board identity, Linux DDR capacity, installed
-   PYNQ 4.0.0, FPGA programming of the base overlay, and XRT buffer
+   PYNQ 4.0.0, successful boot-time PL state initialization, FPGA
+   programming of the base overlay, and XRT buffer
    allocation and synchronization. It also checks the generic UIO kernel
    driver (built-in or loaded), the FPGA fabric interrupt binding,
    interrupt registration, and `xilinx`-group access to the UIO device.
