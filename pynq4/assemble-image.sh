@@ -273,6 +273,34 @@ grep -q "^PATH=\"/opt/xilinx/xrt/bin:" "$env_file" ||
 grep -Fxq "XILINX_XRT=\"/opt/xilinx/xrt\"" "$env_file" ||
   printf "XILINX_XRT=\"/opt/xilinx/xrt\"\n" >> "$env_file"
 
+# systemd services do not inherit /etc/environment. PYNQ's PL cleanup
+# script must load the XRT variables before activating the PYNQ virtualenv.
+clear_script="$scratch/target/usr/local/bin/clear_pl_statefile.sh"
+[[ -x "$clear_script" ]] || {
+  echo "Missing PYNQ PL initialization script" >&2; exit 1
+}
+python3 - "$clear_script" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+content = path.read_text()
+old = (
+    "source /etc/profile.d/pynq_venv.sh\n"
+    "source /etc/profile.d/xrt_setup.sh\n"
+)
+new = (
+    "set -a\n"
+    "source /etc/environment\n"
+    "set +a\n"
+    "source /etc/profile.d/pynq_venv.sh\n"
+)
+if content.count(old) != 1:
+    sys.exit("Unexpected PYNQ PL initialization environment")
+path.write_text(content.replace(old, new, 1))
+PY
+bash -n "$clear_script"
+
 umount "$scratch/target"
 umount "$scratch/vendor"
 
