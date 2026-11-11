@@ -6,6 +6,7 @@ import grp
 import importlib.metadata
 import os
 import stat
+import subprocess
 import sys
 import warnings
 from pathlib import Path
@@ -26,6 +27,33 @@ def require(condition, message):
 
 # Clock setup uses privileged MMIO. XRT metadata parsing uses xclbinutil.
 require(os.geteuid() == 0, "root access for FPGA clock control")
+service = subprocess.run(
+    [
+        "systemctl",
+        "show",
+        "clear_pl_statefile.service",
+        "--no-pager",
+        "-p",
+        "Result",
+        "-p",
+        "ExecMainStatus",
+        "-p",
+        "ExecMainStartTimestampMonotonic",
+    ],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+require(service.returncode == 0, "PL startup service status is available")
+startup = dict(
+    line.split("=", 1) for line in service.stdout.splitlines() if "=" in line
+)
+require(
+    startup.get("Result") == "success"
+    and startup.get("ExecMainStatus") == "0"
+    and int(startup.get("ExecMainStartTimestampMonotonic", "0")) > 0,
+    "PL state initialization completed on boot",
+)
 xrt = Path(os.environ.get("XILINX_XRT", "/opt/xilinx/xrt"))
 require((xrt / "bin" / "xclbinutil").is_file(), "XRT metadata utility is installed")
 os.environ["XILINX_XRT"] = str(xrt)
