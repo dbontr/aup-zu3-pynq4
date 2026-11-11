@@ -25,3 +25,7 @@
 - [depmod(8)](https://man7.org/linux/man-pages/man8/depmod.8.html) — kmod. Used for: indexing installed AArch64 kernel modules in the SD root filesystem.
 - [modules-load.d(5)](https://www.freedesktop.org/software/systemd/man/latest/modules-load.d.html) — systemd. Used for: deterministic generic UIO module loading during boot.
 - [udev(7)](https://www.freedesktop.org/software/systemd/man/latest/udev.html) — systemd. Used for: assigning group access to dynamically created UIO devices.
+
+- [AMD AXI DMA product guide PG021](https://docs.amd.com/r/en-US/pg021_axi_dma) — AMD. Used for: AXI DMA MM2S/S2MM loopback topology, control, and completion interrupts.
+- [PYNQ 4.0 DMA driver](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/pynq/lib/dma.py) — AMD/Xilinx. Used for: PYNQ DMA transfer and interrupt-wait semantics.
+- [Vivado Design Suite Tcl Command Reference UG835](https://docs.amd.com/r/en-US/ug835-vivado-tcl-commands) — AMD. Used for: IP Integrator graph generation, synthesis, implementation, and platform export.
