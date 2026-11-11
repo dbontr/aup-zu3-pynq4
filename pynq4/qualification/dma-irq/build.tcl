@@ -77,6 +77,23 @@ make_wrapper -files $bd -top
 add_files -norecurse [glob [file join $output_dir project dma_irq_qualification.gen sources_1 bd dma_irq_qualification hdl dma_irq_qualification_wrapper.v]]
 set_property top dma_irq_qualification_wrapper [current_fileset]
 update_compile_order -fileset sources_1
+launch_runs synth_1 -jobs 4
+wait_on_run synth_1
+if {[get_property STATUS [get_runs synth_1]] ne "synth_design Complete!"} {
+    error "Synthesis did not complete successfully"
+}
+launch_runs impl_1 -to_step write_bitstream -jobs 4
+wait_on_run impl_1
+if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {
+    error "Implementation did not complete successfully"
+}
+set bitfile [get_property DIRECTORY [get_runs impl_1]]
+set bitfile [file join $bitfile dma_irq_qualification_wrapper.bit]
+if {![file isfile $bitfile]} { error "Bitstream not found: $bitfile" }
+file copy -force $bitfile [file join $output_dir dma_irq_qualification.bit]
+set hwh [file join $output_dir project dma_irq_qualification.gen sources_1 bd dma_irq_qualification hw_handoff dma_irq_qualification.hwh]
+if {![file isfile $hwh]} { error "HWH not found: $hwh" }
+file copy -force $hwh [file join $output_dir dma_irq_qualification.hwh]
 write_hw_platform -fixed -include_bit -force -file [file join $output_dir dma_irq_qualification.xsa]
-puts "HDL_GRAPH_VALIDATED=PASS"
+puts "VIVADO_BUILD=PASS; PHYSICAL_DMA_AND_IRQ=NOT_TESTED"
 puts "The XSA export alone does not prove a programmed FPGA, DMA transfer, or IRQ."
