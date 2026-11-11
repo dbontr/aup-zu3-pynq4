@@ -181,6 +181,23 @@ qualification, even if the card appears to boot. Investigate the card
 and reader, then rewrite from a known-good image rather than patching
 individual corrupted offsets.
 
+If a removable USB reader repeatedly produces corrupt bytes with the
+direct-write mode, a separately named buffered-write diagnostic is available.
+It retains the same source, static-image, device-identity and full direct-I/O
+readback checks, but uses 1 MiB buffered writes followed by `fsync`:
+
+```sh
+sudo bash flash-and-verify.sh flash-buffered AUP-ZU3-8GB-4.0.0.img 8GB \
+  "$RELEASE_RAW_SHA256" /dev/disk/by-id/<exact-removable-card-id> \
+  /var/log/aup-zu3-qualification
+```
+
+A buffered-write success does not prove that the card, reader, or USB
+connection is reliable; failures on earlier writes still warrant a different
+known-good card and reader. The diagnostic records `MODE=flash-buffered` and
+`WRITE_METHOD=buffered` in a separate report so it cannot be mistaken for a
+normal direct-write trial. Neither mode repairs mismatches.
+
 Safely disconnect and reinsert the card, unmount any auto-mounted
 partitions, and perform an independent full readback:
 
