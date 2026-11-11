@@ -7,10 +7,14 @@ usage() {
 Usage:
   flash-and-verify.sh archive <image.img> <image.img.xz> <raw-sha256>
   flash-and-verify.sh flash <image.img> {4GB|8GB} <raw-sha256> <device-by-id> <report-dir>
+  flash-and-verify.sh flash-buffered <image.img> {4GB|8GB} <raw-sha256> <device-by-id> <report-dir>
   flash-and-verify.sh verify <image.img> {4GB|8GB} <raw-sha256> <device-by-id> <report-dir>
 
-Flash destroys all data on the selected removable drive.
-Use only /dev/disk/by-id/... and verify again after physically reinserting the card.
+Both flash modes destroy all data on the selected removable drive.
+flash-buffered uses 1 MiB buffered writes plus fsync for troublesome USB readers.
+Both modes verify the entire image via direct-I/O readback; a matching hash
+is not a substitute for reinserting the card and running verify again.
+Use only /dev/disk/by-id/... for the target device.
 HELP
   exit 2
 }
@@ -43,7 +47,7 @@ case "$mode" in
     echo ARCHIVE_CHECK=PASS
     exit 0
     ;;
-  flash|verify) (( $# == 6 )) || usage ;;
+  flash|flash-buffered|verify) (( $# == 6 )) || usage ;;
   *) usage ;;
 esac
 
@@ -99,9 +103,15 @@ report="$report_dir/$board-$mode-$stamp.txt"
 if lsblk -nrpo MOUNTPOINTS -- "$device" | grep -q '[^[:space:]]'; then
   fail 'A partition became mounted during preflight checks'
 fi
-if [[ "$mode" == flash ]]; then
+if [[ "$mode" == flash || "$mode" == flash-buffered ]]; then
   printf 'Writing %s bytes to %s; existing partitions will be replaced.\n' "$image_bytes" "$device"
-  dd if="$image" of="$device" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress
+  if [[ "$mode" == flash-buffered ]]; then
+    echo WRITE_METHOD=buffered | tee -a "$report"
+    dd if="$image" of="$device" bs=1M iflag=fullblock conv=fsync status=progress
+  else
+    echo WRITE_METHOD=direct | tee -a "$report"
+    dd if="$image" of="$device" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress
+  fi
   sync
   blockdev --flushbufs "$device"
   echo WRITE_AND_FLUSH=PASS | tee -a "$report"
