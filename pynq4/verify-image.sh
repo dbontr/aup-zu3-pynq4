@@ -201,6 +201,26 @@ grep -q "^PATH=\"/opt/xilinx/xrt/bin:" "$root/etc/environment" &&
 }
 printf "PASS: ZOCL kernel ABI, autoload, render access and XRT utilities\n"
 
+clear_script="$root/usr/local/bin/clear_pl_statefile.sh"
+[[ -x "$clear_script" ]] || {
+  echo "FAIL: PYNQ PL initialization script is missing" >&2; exit 1
+}
+python3 - "$clear_script" <<'PY'
+from pathlib import Path
+import sys
+
+content = Path(sys.argv[1]).read_text()
+expected = (
+    "set -a\n"
+    "source /etc/environment\n"
+    "set +a\n"
+    "source /etc/profile.d/pynq_venv.sh\n"
+)
+if content.count(expected) != 1 or "/etc/profile.d/xrt_setup.sh" in content:
+    sys.exit("FAIL: PL initialization does not inherit the XRT environment")
+PY
+printf 'PASS: PYNQ PL startup inherits XRT environment\n'
+
 # A modular generic UIO driver must be ABI-compatible and load during boot
 # with the device-tree compatible string, before PYNQ starts.
 if [[ "$uio_mode" == module ]]; then
