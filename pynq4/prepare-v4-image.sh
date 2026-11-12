@@ -16,7 +16,7 @@ case "$variant" in
   *) usage ;;
 esac
 
-for program in python3 sha256sum cmp cp flock mount mountpoint umount realpath; do
+for program in python3 sha256sum cmp cp flock mount mountpoint umount realpath stat cut grep mktemp; do
   command -v "$program" >/dev/null 2>&1 || fail "Missing tool: $program"
 done
 
@@ -76,7 +76,12 @@ mkdir "$work/boot"
 created=0
 success=0
 cleanup() {
-  if mountpoint -q "$work/boot"; then umount "$work/boot" || true; fi
+  if mountpoint -q "$work/boot"; then
+    if ! umount "$work/boot"; then
+      echo "FAIL: cannot unmount boot partition; output preserved for recovery" >&2
+      return 1
+    fi
+  fi
   rmdir "$work/boot" "$work" 2>/dev/null || true
   if (( created && !success )); then rm -f -- "$output"; fi
 }
