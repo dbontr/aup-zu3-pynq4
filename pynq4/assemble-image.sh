@@ -237,6 +237,23 @@ if [[ -n "$uio_module_src" ]]; then
     echo "Generic UIO module must contain AArch64 code" >&2; exit 1;
   }
   install -D -m 0644 "$uio_module_src" "$kernel_dir/extra/uio_pdrv_genirq.ko"
+  # Keep one loadable implementation of the platform driver. Kernel source
+  # images can also carry a differently built copy under kernel/drivers/uio;
+  # leaving both can make depmod select that copy instead of the ABI-checked
+  # module required by PYNQ fabric interrupts.
+  bundled_uio="$kernel_dir/kernel/drivers/uio/uio_pdrv_genirq.ko"
+  if [[ -f "$bundled_uio" ]]; then
+    [[ "$(modinfo -F name "$bundled_uio")" == uio_pdrv_genirq ]] || {
+      echo "Unexpected kernel UIO module" >&2; exit 1;
+    }
+    [[ "$(modinfo -F vermagic "$bundled_uio")" == "$uio_vermagic" ]] || {
+      echo "Bundled UIO kernel ABI mismatch" >&2; exit 1;
+    }
+    rm -- "$bundled_uio"
+    if [[ -f "$kernel_dir/modules.order" ]]; then
+      sed -i 's#^kernel/drivers/uio/uio_pdrv_genirq\.ko$#extra/uio_pdrv_genirq.ko#' "$kernel_dir/modules.order"
+    fi
+  fi
   install -d -m 0755 "$scratch/target/etc/modules-load.d" \
     "$scratch/target/etc/modprobe.d" \
     "$scratch/target/etc/systemd/system/jupyter.service.d"
