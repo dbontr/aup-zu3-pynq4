@@ -29,3 +29,6 @@
 - [AMD AXI DMA product guide PG021](https://docs.amd.com/r/en-US/pg021_axi_dma) — AMD. Used for: AXI DMA MM2S/S2MM loopback topology, control, and completion interrupts.
 - [PYNQ 4.0 DMA driver](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/pynq/lib/dma.py) — AMD/Xilinx. Used for: PYNQ DMA transfer and interrupt-wait semantics.
 - [Vivado Design Suite Tcl Command Reference UG835](https://docs.amd.com/r/en-US/ug835-vivado-tcl-commands) — AMD. Used for: IP Integrator graph generation, synthesis, implementation, and platform export.
+- [Real Digital AUP-ZU3 4 GB PYNQ 3.1.1 boot archive](https://df5xthistukvx.cloudfront.net/AUP-ZU3-3.1.1-4GB-21Apr2026.tar.gz) — Real Digital; April 2026 V4 board package. Used for: variant-specific tested PS boot firmware and pinned boot-file digest.
+- [Real Digital AUP-ZU3 8 GB PYNQ 3.1.1 boot archive](https://df5xthistukvx.cloudfront.net/AUP-ZU3-3.1.1-8GB-21Apr2026.tar.gz) — Real Digital; April 2026 V4 board package. Used for: variant-specific tested PS boot firmware and pinned boot-file digest.
+- [U-Boot distro boot](https://docs.u-boot.org/en/v2024.01/develop/distro.html) — U-Boot; v2024.01. Used for: extlinux configuration discovery and boot method compatibility.
