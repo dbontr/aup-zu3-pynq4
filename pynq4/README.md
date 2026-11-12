@@ -109,6 +109,14 @@ The tool verifies pinned manufacturer `BOOT.BIN` digests, validates the MBR
 and extlinux boot paths, copies the original PYNQ 4.0 image without modifying
 its root filesystem, and runs the normal static image verifier.
 
+The PYNQ 4.0 source image must already contain the correct variant's kernel
+modules, XRT configuration, FPGA overlays, `xilinx` render-group membership,
+and generic UIO load and service configuration. Build it with
+`assemble-image.sh`, supplying the matching ZOCL and generic UIO modules where
+required; `prepare-v4-image.sh` does not repair Linux userspace or kernel
+modules. Both images must pass `verify-image.sh` independently before any
+physical boot attempt.
+
 **Static success is not public-release qualification.** The 8 GB EDF
 bootloader was physically tested on one board, whereas the manufacturer-boot
 V4 images require new SD flash/readback and cold-boot validation on actual V4
