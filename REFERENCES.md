@@ -32,3 +32,7 @@
 - [Real Digital AUP-ZU3 4 GB PYNQ 3.1.1 boot archive](https://df5xthistukvx.cloudfront.net/AUP-ZU3-3.1.1-4GB-21Apr2026.tar.gz) — Real Digital; April 2026 V4 board package. Used for: variant-specific tested PS boot firmware and pinned boot-file digest.
 - [Real Digital AUP-ZU3 8 GB PYNQ 3.1.1 boot archive](https://df5xthistukvx.cloudfront.net/AUP-ZU3-3.1.1-8GB-21Apr2026.tar.gz) — Real Digital; April 2026 V4 board package. Used for: variant-specific tested PS boot firmware and pinned boot-file digest.
 - [U-Boot distro boot](https://docs.u-boot.org/en/v2024.01/develop/distro.html) — U-Boot; v2024.01. Used for: extlinux configuration discovery and boot method compatibility.
+
+- [AMD Bootgen 2025.1 source](https://github.com/Xilinx/bootgen/tree/98a74ba333163fc3f3ac9614327c36ec61677444) — AMD/Xilinx. Used for: independent Zynq UltraScale+ boot-header and partition-table inspection and checksum validation.
+- [Bootgen User Guide UG1283](https://docs.amd.com/r/en-US/ug1283-bootgen-user-guide) — AMD. Used for: ZynqMP boot-image structure, partition attributes, load addresses, and boot-header validation.
+- [Zynq mkbootimage/exbootimage](https://github.com/antmicro/zynq-mkbootimage/tree/521a7b059b88a75bbce3a3481ae83385d8e71bc9) — Antmicro. Used for: independently extracting and comparing firmware payloads in reconstructed ZynqMP boot images.
