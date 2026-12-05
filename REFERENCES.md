@@ -40,3 +40,9 @@
 - [Zynq UltraScale+ MPSoC FSBL initialization source](https://github.com/Xilinx/embeddedsw/blob/xilinx_v2024.1/lib/sw_apps/zynqmp_fsbl/src/xfsbl_initialization.c) — AMD/Xilinx; 2024.1, blob `18a0d2a49594aee13a6977e1f0296a534f796b94`. Used for: FSBL banner ordering, boot-device validation, and initialization boundaries.
 - [Zynq UltraScale+ FSBL diagnostic configuration](https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842019/Zynq+UltraScale+FSBL) — AMD. Used for: FSBL_DEBUG_INFO and FSBL_DEBUG_DETAILED diagnostic builds.
 - [Real Digital AUP-ZU3 board](https://www.realdigital.org/hardware/aup-zu3) — Real Digital. Used for: V4 variant-specific PYNQ 3.1.1 reference images.
+
+- [PYNQ resizefs package](https://github.com/Xilinx/PYNQ/tree/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/sdbuild/packages/resizefs) — AMD/Xilinx. Used for: first-boot service ownership, upstream expansion and swap initialization behavior.
+- [cloud-utils growpart manual](https://github.com/canonical/cloud-utils/blob/main/man/growpart.1) — Canonical. Used for: growth thresholds and success, no-space and error exit status semantics.
+- [util-linux partx manual](https://man7.org/linux/man-pages/man8/partx.8.html) — util-linux. Used for: updating kernel partition geometry after partition-table growth.
+- [e2fsprogs resize2fs manual](https://man7.org/linux/man-pages/man8/resize2fs.8.html) — e2fsprogs. Used for: online ext4 expansion to the containing partition.
+- [e2fsprogs dumpe2fs manual](https://man7.org/linux/man-pages/man8/dumpe2fs.8.html) — e2fsprogs. Used for: reading ext4 block count and block size to verify expansion.

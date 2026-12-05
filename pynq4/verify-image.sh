@@ -132,6 +132,8 @@ printf 'PASS: device-tree board identifier and DDR bank sizing\n'
 umount "$scratch/boot"
 mount -t ext4 -o ro,noload "${loop_device}p2" "$scratch/root"
 printf 'PASS: Linux root filesystem readable\n'
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+bash "$script_dir/resizefs-image.sh" verify "$root"
 
 # Linux cannot launch PID 1 if its ELF interpreter is hidden by /lib.
 [[ -L "$root/lib" && "$(readlink -- "$root/lib")" == "usr/lib" ]] || {

@@ -46,7 +46,7 @@ grep -aFq 'bootcmd=run distro_bootcmd' "$vendor_boot" ||
 grep -aFq 'boot_syslinux_conf=extlinux/extlinux.conf' "$vendor_boot" ||
   fail "Vendor bootloader does not recognize extlinux.conf"
 
-read -r boot_offset boot_bytes < <(python3 - "$source_image" <<'PY'
+read -r boot_offset boot_bytes root_offset root_bytes < <(python3 - "$source_image" <<'PY'
 import os
 import struct
 import sys
@@ -72,24 +72,26 @@ if boot[1] + boot[2] > root[1] or (root[1] + root[2]) * 512 > size:
     sys.exit("Invalid partition layout")
 if boot[2] * 512 < 1789376 or size < 1073741824:
     sys.exit("Insufficient image capacity")
-print(boot[1] * 512, boot[2] * 512)
+print(boot[1] * 512, boot[2] * 512, root[1] * 512, root[2] * 512)
 PY
 )
 
 exec 9>/run/aup-zu3-v4-boot.lock
 flock -x 9
 work=$(mktemp -d /tmp/aup-zu3-v4-boot.XXXXXXXX)
-mkdir "$work/boot"
+mkdir "$work/boot" "$work/root"
 created=0
 success=0
 cleanup() {
-  if mountpoint -q "$work/boot"; then
-    if ! umount "$work/boot"; then
-      echo "FAIL: cannot unmount boot partition; output preserved for recovery" >&2
-      return 1
+  for part in root boot; do
+    if mountpoint -q "$work/$part"; then
+      if ! umount "$work/$part"; then
+        echo "FAIL: cannot unmount $part partition; output preserved for recovery" >&2
+        return 1
+      fi
     fi
-  fi
-  rmdir "$work/boot" "$work" 2>/dev/null || true
+  done
+  rmdir "$work/root" "$work/boot" "$work" 2>/dev/null || true
   if (( created && !success )); then rm -f -- "$output"; fi
 }
 trap cleanup EXIT
@@ -111,8 +113,13 @@ cmp -- "$vendor_boot" "$work/boot/BOOT.BIN" || fail "Boot firmware copy differs 
 sync
 umount "$work/boot"
 
+# Install the canonical first-boot initialization on the copied image only.
+mount -t ext4 -o "rw,loop,offset=$root_offset,sizelimit=$root_bytes" "$output" "$work/root"
+bash "$script_dir/resizefs-image.sh" install "$work/root"
+sync
+umount "$work/root"
+
 # Filesystem, DDR variant, kernel ABI, XRT and PYNQ checks remain mandatory.
-script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 bash "$script_dir/verify-image.sh" "$output" "$variant"
 
 success=1

@@ -113,8 +113,9 @@ The PYNQ 4.0 source image must already contain the correct variant's kernel
 modules, XRT configuration, FPGA overlays, `xilinx` render-group membership,
 and generic UIO load and service configuration. Build it with
 `assemble-image.sh`, supplying the matching ZOCL and generic UIO modules where
-required; `prepare-v4-image.sh` does not repair Linux userspace or kernel
-modules. Both images must pass `verify-image.sh` independently before any
+required; `prepare-v4-image.sh` installs the first-boot initialization but
+does not repair other Linux userspace or kernel modules. Both images must pass
+`verify-image.sh` independently before any
 physical boot attempt.
 
 **Static success is not public-release qualification.** The 8 GB EDF
@@ -194,6 +195,32 @@ Verify the PS DDR settings in each XSA before building:
 Verify high DDR bank sizes and generated device-tree memory mappings against the corresponding board before accepting boot artifacts. The EDF build does not include the programmable-logic overlay; it must be packaged by the assembly step. Preserve PYNQ 3.1.1 as the fallback image until physical board testing passes.
 
 Use the existing PYNQ 4 `sdbuild/README.md` for Docker/EDF image-building commands. A normal rebuild invalidates the device-tree/boot shared state; do not skip that invalidation after editing `board.dtsi`, or BitBake may reuse a stale compiled tree.
+
+## First-boot initialization
+
+Both image assembly paths install the same `resizefs.py` and systemd
+service. The static verifier requires an uninitialized image, exact
+script and unit contents, and the required target utilities.
+The service validates the mounted ext4 root and on-disk SD partition
+table, refreshes kernel geometry when necessary, and checks the actual
+ext4 block count after growth. It creates and activates a 512 MiB
+swap file without reinitializing a valid existing file. It records
+`RESIZED=1` only after both expansion and swap activation succeed.
+The service checks state on each boot and can recover from an
+interrupted expansion or swap initialization.
+
+Run the isolated regression tests without physical media:
+
+```sh
+python3 test-resizefs.py -v
+# Run the same tests as root to exercise swap file ownership validation.
+```
+
+On a pristine physical boot, inspect `systemctl status resizefs.service`,
+`journalctl -b -u resizefs.service`, `lsblk`, `df -h /` and
+`swapon --show`. Require `FIRST_BOOT_RESIZE=PASS` and independently
+confirm filesystem capacity and active swap. A successful firmware
+boot alone does not establish this acceptance gate.
 
 ## Byte-exact SD-card qualification
 

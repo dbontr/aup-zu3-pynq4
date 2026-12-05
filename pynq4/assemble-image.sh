@@ -318,10 +318,12 @@ path.write_text(content.replace(old, new, 1))
 PY
 bash -n "$clear_script"
 
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+bash "$script_dir/resizefs-image.sh" install "$scratch/target"
+
 umount "$scratch/target"
 umount "$scratch/vendor"
 
-script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 bash "$script_dir/verify-image.sh" "$output" "$variant"
 success=1
 printf 'OUTPUT=%s\n' "$output"
