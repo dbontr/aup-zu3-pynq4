@@ -11,7 +11,26 @@ Assembler/verifier source revision: `86c7eca661d6d5d4a97115e2418ef66000c226d9`. 
 
 Both raw candidates passed STATIC_IMAGE_CHECK and STATIC_V4_IMAGE_CHECK. Bootgen -arch zynqmp -read completed for both original vendor and SD25 firmware variants. Independent extracted boot-stage device trees reported 25000000 Hz at /axi/mmc@ff160000 max-frequency. See SD25.md for the prior early-firmware comparison and three autonomous local boots; those boots were not performed with these newly assembled distribution candidates.
 
-The 8 GB candidate passed an additional comparison against its source: identical bytes before the FAT boot partition and from the start of the root partition (109051904 bytes) to EOF, and an exact match of the extracted BOOT.BIN with the approved SD25 firmware. Compression, decompression digest verification, and the corresponding additional 4 GB audit were initiated; final completion has not yet been observed.
+Both candidates passed an additional comparison against their respective sources: identical bytes before the FAT boot partition and from the start of the root partition (109051904 bytes) to EOF, and exact matches of the extracted BOOT.BIN with the approved SD25 firmware.
+
+## Distribution archive qualification
+
+Both XZ archives passed the pinned flash utility's archive mode: the raw input digest, XZ stream integrity, and decompressed SHA-256 matched. Compression used `xz -T2 -3 -k`. The archive intended for the 8 GB board was independently decompressed into a separate raw file, checked for exact length, independently hashed, and compared byte-for-byte with the master. Result: RECEIVED_ARCHIVE_BYTE_MATCH_PASS.
+
+| Archive | Exact bytes | SHA-256 |
+|---|---:|---|
+| AUP-ZU3-4GB-PYNQ4-SD25.img.xz | 2134063396 | `b38addeeef5682db1dc06b2d8e7094637d1052a84043c4d3000ae74da3c07046` |
+| AUP-ZU3-8GB-PYNQ4-SD25.img.xz | 2125420012 | `c007b4afcd54abe1dd3b1e5ca6c44c01c66f10a0109363f15ab636d00d1efe84` |
+
+A second 8 GB assembly from identical inputs was initiated. Exact raw-image reconstruction is a distinct gate from archive integrity; FAT timestamps can introduce differences, and full upstream source-build reproducibility is still unverified.
+
+## First-boot expansion fault
+
+Read-only inspection of the independently decompressed 8 GB image confirmed that resizefs.service is enabled and invokes /usr/local/bin/resizefs.sh. The image contains growpart, partx, resize2fs, fallocate, mkswap, swapon and findmnt; the RESIZED marker and /var/swap are absent. The installed script has SHA-256 `d2e71e67ff46468f62bccee71795ce92442820b9052c6aab685188ac574a65cc`.
+
+The script invokes growpart, partx and resize2fs without checking failure, writes RESIZED=1, then configures swap. A controlled fault-injection test of the extracted script redirected its state and log files to a temporary directory and replaced all partition, filesystem and swap commands with non-writing shell stubs. With growpart returning 2 and the remaining commands returning 0, the script returned 0 and wrote RESIZED=1. Observed result: FALSE_COMPLETION_REPRODUCED. No board, image or physical disk was modified by this test.
+
+This is a release-blocking first-boot reliability defect. The correction must fail on real growth errors, distinguish an already-full partition from an error, check the actual root partition, and allow an interrupted first boot to retry without duplicate fstab entries or premature completion. Validate successful, failed and interrupted cases before marking complete. Preserve the current immutable SD25 candidates for controlled boot comparison; any corrected root image requires a fresh digest and requalification. This Linux-stage defect cannot explain an FSBL-only UART stop.
 
 ## Media qualification
 
@@ -22,7 +41,7 @@ F3 and fio were not installed on the host. In their place, the qualification use
 ## Release gates still outstanding
 
 - Complete full-capacity write/readback and repeat direct comparison after physical reinsertion.
-- Complete archive validation for both variants; decompress the actual 8 GB distribution archive and verify its raw SHA-256.
+- Correct and qualify first-boot expansion failure handling; complete independent image reconstruction assessment.
 - Flash the qualified card using the pinned flash utility, compare the complete image via direct readback, remove/reinsert, and independently compare again before booting.
 - Boot the actual pristine 8 GB distribution image without JTAG initialization or U-Boot intervention. Check first-boot expansion and per-device identities, then run repeatability and privileged runtime/hardware tests.
 - Run DDR/high-memory, PL DMA/interrupt, peripherals, networking and sustained stress qualification; collect failures rather than assume functionality.
