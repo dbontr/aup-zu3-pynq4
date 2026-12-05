@@ -19,7 +19,7 @@ case "$variant" in
   *) usage ;;
 esac
 
-for program in python3 sha256sum cmp cp flock mount mountpoint umount realpath stat cut grep mktemp; do
+for program in python3 sha256sum cmp cp flock mount mountpoint umount realpath stat cut grep mktemp touch; do
   command -v "$program" >/dev/null 2>&1 || fail "Missing tool: $program"
 done
 
@@ -98,7 +98,7 @@ trap cleanup EXIT
 
 created=1
 cp --reflink=auto --sparse=always -- "$source_image" "$output"
-mount -t vfat -o "rw,loop,offset=$boot_offset,sizelimit=$boot_bytes" "$output" "$work/boot"
+mount -t vfat -o "rw,loop,noatime,tz=UTC,offset=$boot_offset,sizelimit=$boot_bytes" "$output" "$work/boot"
 
 for name in BOOT.BIN Image system.dtb extlinux/extlinux.conf; do
   [[ -s "$work/boot/$name" ]] || fail "Missing required boot file: $name"
@@ -109,6 +109,8 @@ grep -Eq '^[[:space:]]*fdt[[:space:]]+/system.dtb([[:space:]]|$)' "$work/boot/ex
   fail "Unexpected device-tree boot path"
 
 cp -- "$vendor_boot" "$work/boot/BOOT.BIN"
+# Pin FAT access and modification dates independently of host time and input metadata.
+touch -a -m -d @946684800 -- "$work/boot/BOOT.BIN"
 cmp -- "$vendor_boot" "$work/boot/BOOT.BIN" || fail "Boot firmware copy differs from the manufacturer file"
 sync
 umount "$work/boot"

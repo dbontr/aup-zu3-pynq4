@@ -22,7 +22,9 @@ Both XZ archives passed the pinned flash utility's archive mode: the raw input d
 | AUP-ZU3-4GB-PYNQ4-SD25.img.xz | 2134063396 | `b38addeeef5682db1dc06b2d8e7094637d1052a84043c4d3000ae74da3c07046` |
 | AUP-ZU3-8GB-PYNQ4-SD25.img.xz | 2125420012 | `c007b4afcd54abe1dd3b1e5ca6c44c01c66f10a0109363f15ab636d00d1efe84` |
 
-A second 8 GB assembly from identical inputs passed the complete static verifier, but full-image cmp reported the first difference at byte 5824567. The prefix through byte 4194304 (start of the FAT partition) and the region from byte 109051904 (start of ext4) to EOF both matched. The result is REASSEMBLY_DIFF confined_to_FAT. Identify and eliminate or explicitly account for FAT metadata differences before claiming byte-identical reconstruction. No exact FAT metadata cause has yet been established. Full upstream source-build reproducibility is still unverified.
+A second 8 GB assembly from identical inputs passed the complete static verifier, but full-image cmp reported the first difference at byte 5824567. The prefix through byte 4194304 (start of the FAT partition) and the region from byte 109051904 (start of ext4) to EOF both matched. The result is REASSEMBLY_DIFF confined_to_FAT. A subsequent comparison of all 104857600 boot-partition bytes found exactly two differing bytes: relative sector 3184, offsets 54 and 55 (zero-based), values 0x19/0x89 and 0xac/0xad. The BPB specifies 32 reserved sectors, two FATs of 1576 sectors each, and root cluster 2. The differing bytes are the write-time field of the second root directory entry, BOOT.BIN. All other bytes, including both FAT tables, payloads, FSInfo and free-space contents, match.
+
+On 2026-12-05, two independent boot partitions for each DDR variant were extracted from the retained pristine images and mounted separately with `rw,loop,noatime,tz=UTC`. Each received the matching pinned SD25 BOOT.BIN and `touch -a -m -d @946684800`; the firmware was compared byte-for-byte before unmount. Trials were separated by at least three seconds. Both 4 GB and 8 GB pairs passed complete 100 MiB byte comparisons (`FAT_REPRO_4GB_PASS`, `FAT_REPRO_8GB_PASS`, `FAT_TRIAL_PASS`). The timestamp is a fixed normalization value, not the firmware build date. The canonical assembler applies the same policy. This establishes deterministic FAT reconstruction for the retained inputs on the tested host. It does not establish full corrected-image reproducibility: the root initialization installation also changes ext4 metadata. Full upstream source-build reproducibility is still unverified.
 
 ## First-boot expansion fault
 
@@ -41,7 +43,7 @@ F3 and fio were not installed on the host. In their place, the qualification use
 ## Release gates still outstanding
 
 - Repeat full-capacity direct comparison after physical reinsertion; the initial full write/readback passed.
-- Correct and qualify first-boot expansion failure handling; investigate and resolve non-identical FAT-region reconstruction.
+- Qualify the first-boot expansion correction in actual images. FAT timestamp cause is established and the isolated boot-partition reconstruction test passes for both variants; complete corrected-image reproducibility remains unverified.
 - Flash the qualified card using the pinned flash utility, compare the complete image via direct readback, remove/reinsert, and independently compare again before booting.
 - Boot the actual pristine 8 GB distribution image without JTAG initialization or U-Boot intervention. Check first-boot expansion and per-device identities, then run repeatability and privileged runtime/hardware tests.
 - Run DDR/high-memory, PL DMA/interrupt, peripherals, networking and sustained stress qualification; collect failures rather than assume functionality.

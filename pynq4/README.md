@@ -196,6 +196,11 @@ Verify high DDR bank sizes and generated device-tree memory mappings against the
 
 Use the existing PYNQ 4 `sdbuild/README.md` for Docker/EDF image-building commands. A normal rebuild invalidates the device-tree/boot shared state; do not skip that invalidation after editing `board.dtsi`, or BitBake may reuse a stale compiled tree.
 
+The V4 assembler mounts FAT with `noatime,tz=UTC` and sets the access and
+modification time of the replacement BOOT.BIN to a fixed UTC epoch value.
+The timestamp does not represent the firmware build date. This prevents
+wall-clock time from changing otherwise identical boot partitions.
+
 ## First-boot initialization
 
 Both image assembly paths install the same `resizefs.py` and systemd
