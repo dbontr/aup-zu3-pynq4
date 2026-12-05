@@ -43,7 +43,7 @@ F3 and fio were not installed on the host. In their place, the qualification use
 ## Release gates still outstanding
 
 - Qualify the corrected first-boot expansion service on actual hardware. The corrected assembly, including FAT and offline ext4 modifications, now passes whole-image reproducibility for both variants.
-- Flash the qualified card using the pinned flash utility, compare the complete image via direct readback, remove/reinsert, and independently compare again before booting.
+- Physically remove and reinsert the freshly flashed 8 GB candidate in the same Saturn reader, then run the independent complete direct-I/O verification before booting. The initial flash and readback passed.
 - Boot the actual pristine 8 GB distribution image without JTAG initialization or U-Boot intervention. Check first-boot expansion and per-device identities, then run repeatability and privileged runtime/hardware tests.
 - Run DDR/high-memory, PL DMA/interrupt, peripherals, networking and sustained stress qualification; collect failures rather than assume functionality.
 - Obtain independent 8 GB and 4 GB board results. The 4 GB candidate is static-qualified only, not physically tested.
@@ -81,3 +81,7 @@ Evidence files: `board-20261205/full-image-repro.log`, `ext4-repro-trial.log`, `
 `verify-first-boot.py` and `test_verify_first_boot.py` were committed through `62d915571031363c63e64515db5ff754ff2a368e`. Both committed Git blob identities match the locally tested files. Twelve synthetic tests passed. The verifier is read-only and is intended to run under authorized board root privileges after a pristine cold boot. It checks the current boot's service evidence, firmware SHA-256, partition and filesystem geometry, active and persistent swap, boot mount, completion marker and machine identity. It has not yet passed on physical hardware.
 
 For the 8 GB SD25 variant: `sudo python3 verify-first-boot.py 8GB 008c06b74fcf2cbd89704c29e199e8ad7dd6abe25a8ad8db9eed7cb48be28ae0`. Use the matching approved firmware digest for the 4 GB variant. A passing runtime verifier does not substitute for the pristine-media pre-boot readback, independent board tests or functional PL qualification.
+
+## Corrected 8 GB image flash
+
+The guard required the verified original recovery backup, previous full-capacity post-reinsertion media test, exact reader identity and capacity, unmounted state, known random-pattern prefix, reproducible raw master and independent archive extraction. The initial guard aborted before writing because the recovery checksum filename was incorrect. The retry corrected that filename and revalidated the backup. The pinned flash utility passed static checks, wrote the entire corrected 8 GB image, flushed writes and independently hashed exactly 10737418240 bytes using direct I/O. `WRITE_AND_FLUSH=PASS`, `READBACK_SHA256=fdb4af4ce54b97e34d81c725a6c249ece21ee86a858e810a4ea27503eeca42db`, `MEDIA_VERIFICATION=PASS` and `CORRECTED_8GB_FLASH_PASS` were recorded at 22:58:05 UTC on 2026-12-05. Evidence: `board-20261205/corrected-flash-retry.log` and `reproducible-flash-reports/`. The prior full-capacity random-pattern persistence check is distinct from the required post-reinsertion check of the newly flashed image. No pristine-image board boot or independent-board test has occurred yet.
