@@ -1,6 +1,6 @@
 # SD25 image and media qualification — 2026-12-05
 
-## Reproducible inputs and outputs
+## Initial candidates (historical; superseded by corrected images below)
 
 Assembler/verifier source revision: `86c7eca661d6d5d4a97115e2418ef66000c226d9`. The four transferred scripts were compared with their exact Git blob identities and shell syntax was checked. Both retained unbooted V4 raw inputs passed their original SHA-256 manifest before assembly. These candidates are derived from those retained raw inputs, not from a running board and not from a new full upstream PYNQ source build.
 
@@ -13,7 +13,7 @@ Both raw candidates passed STATIC_IMAGE_CHECK and STATIC_V4_IMAGE_CHECK. Bootgen
 
 Both candidates passed an additional comparison against their respective sources: identical bytes before the FAT boot partition and from the start of the root partition (109051904 bytes) to EOF, and exact matches of the extracted BOOT.BIN with the approved SD25 firmware.
 
-## Distribution archive qualification
+## Initial distribution archive qualification (historical)
 
 Both XZ archives passed the pinned flash utility's archive mode: the raw input digest, XZ stream integrity, and decompressed SHA-256 matched. Compression used `xz -T2 -3 -k`. The archive intended for the 8 GB board was independently decompressed into a separate raw file, checked for exact length, independently hashed, and compared byte-for-byte with the master. Result: RECEIVED_ARCHIVE_BYTE_MATCH_PASS.
 
@@ -24,7 +24,7 @@ Both XZ archives passed the pinned flash utility's archive mode: the raw input d
 
 A second 8 GB assembly from identical inputs passed the complete static verifier, but full-image cmp reported the first difference at byte 5824567. The prefix through byte 4194304 (start of the FAT partition) and the region from byte 109051904 (start of ext4) to EOF both matched. The result is REASSEMBLY_DIFF confined_to_FAT. A subsequent comparison of all 104857600 boot-partition bytes found exactly two differing bytes: relative sector 3184, offsets 54 and 55 (zero-based), values 0x19/0x89 and 0xac/0xad. The BPB specifies 32 reserved sectors, two FATs of 1576 sectors each, and root cluster 2. The differing bytes are the write-time field of the second root directory entry, BOOT.BIN. All other bytes, including both FAT tables, payloads, FSInfo and free-space contents, match.
 
-On 2026-12-05, two independent boot partitions for each DDR variant were extracted from the retained pristine images and mounted separately with `rw,loop,noatime,tz=UTC`. Each received the matching pinned SD25 BOOT.BIN and `touch -a -m -d @946684800`; the firmware was compared byte-for-byte before unmount. Trials were separated by at least three seconds. Both 4 GB and 8 GB pairs passed complete 100 MiB byte comparisons (`FAT_REPRO_4GB_PASS`, `FAT_REPRO_8GB_PASS`, `FAT_TRIAL_PASS`). The timestamp is a fixed normalization value, not the firmware build date. The canonical assembler applies the same policy. This establishes deterministic FAT reconstruction for the retained inputs on the tested host. It does not establish full corrected-image reproducibility: the root initialization installation also changes ext4 metadata. Full upstream source-build reproducibility is still unverified.
+On 2026-12-05, two independent boot partitions for each DDR variant were extracted from the retained pristine images and mounted separately with `rw,loop,noatime,tz=UTC`. Each received the matching pinned SD25 BOOT.BIN and `touch -a -m -d @946684800`; the firmware was compared byte-for-byte before unmount. Trials were separated by at least three seconds. Both 4 GB and 8 GB pairs passed complete 100 MiB byte comparisons (`FAT_REPRO_4GB_PASS`, `FAT_REPRO_8GB_PASS`, `FAT_TRIAL_PASS`). The timestamp is a fixed normalization value, not the firmware build date. The canonical assembler applies the same policy. This establishes deterministic FAT reconstruction for the retained inputs on the tested host. Subsequent corrected-image ext4 and complete-image trials are recorded below. Full upstream source-build reproducibility is still unverified.
 
 ## First-boot expansion fault
 
@@ -32,17 +32,17 @@ Read-only inspection of the independently decompressed 8 GB image confirmed that
 
 The script invokes growpart, partx and resize2fs without checking failure, writes RESIZED=1, then configures swap. A controlled fault-injection test of the extracted script redirected its state and log files to a temporary directory and replaced all partition, filesystem and swap commands with non-writing shell stubs. With growpart returning 2 and the remaining commands returning 0, the script returned 0 and wrote RESIZED=1. Observed result: FALSE_COMPLETION_REPRODUCED. No board, image or physical disk was modified by this test.
 
-This is a release-blocking first-boot reliability defect. The correction must fail on real growth errors, distinguish an already-full partition from an error, check the actual root partition, and allow an interrupted first boot to retry without duplicate fstab entries or premature completion. Validate successful, failed and interrupted cases before marking complete. Preserve the current immutable SD25 candidates for controlled boot comparison; any corrected root image requires a fresh digest and requalification. This Linux-stage defect cannot explain an FSBL-only UART stop.
+This was a release-blocking first-boot reliability defect in the initial images. The correction must fail on real growth errors, distinguish an already-full partition from an error, check the actual root partition, and allow an interrupted first boot to retry without duplicate fstab entries or premature completion. Validate successful, failed and interrupted cases before marking complete. Preserve the current immutable SD25 candidates for controlled boot comparison; any corrected root image requires a fresh digest and requalification. This Linux-stage defect cannot explain an FSBL-only UART stop.
 
 ## Media qualification
 
 The returned 16 GB nominal removable card reported 15931539456 bytes and its existing BOOT.BIN matched the previously qualified 8 GB SD25 firmware. A full raw recovery image was saved privately on the qualification host, SHA-256 recorded, and a second independent direct-I/O read compared against the entire backup. Result: RECOVERY_BACKUP_AND_SECOND_READ_PASS. The backup is read-only and is not a distribution artifact.
 
-F3 and fio were not installed on the host. In their place, the qualification uses an independently generated 15931539456-byte random data file, a full-capacity buffered write with fsync, block-device buffer flush, and direct-I/O byte comparison against the reference file. The test is guarded by card identity, exact capacity, removable status, unmounted partitions, original BOOT.BIN match, verified backup, and an exclusive media lock. The random pattern and recovery backup both have recorded checksums. The full-capacity write, fsync, block-device buffer flush and independent direct-I/O byte comparison completed successfully. The log records 15931539456 bytes read in 188.161 seconds (84.7 MB/s), FULL_MEDIA_PATTERN_PASS, and EXIT_CODE=0 at 21:51:25 UTC on 2026-12-05. The card currently contains the random test pattern, not a bootable image. The owner physically removed and reinserted the microSD card. At 22:22:45 UTC on 2026-12-05 the host revalidated the same removable USB reader identity, exact capacity and unmounted whole-disk state. The retained random reference passed its SHA-256 check. A second independent direct-I/O comparison after reinsertion read all 15931539456 bytes in 188.809 seconds (84.4 MB/s) and returned `POST_REINSERT_FULL_MEDIA_PATTERN_PASS` at 22:26:26 UTC. No new image was written; the card still contains the nonbootable test pattern. This test does not constitute F3 certification or prove long-term endurance.
+F3 and fio were not installed on the host. In their place, the qualification uses an independently generated 15931539456-byte random data file, a full-capacity buffered write with fsync, block-device buffer flush, and direct-I/O byte comparison against the reference file. The test is guarded by card identity, exact capacity, removable status, unmounted partitions, original BOOT.BIN match, verified backup, and an exclusive media lock. The random pattern and recovery backup both have recorded checksums. The full-capacity write, fsync, block-device buffer flush and independent direct-I/O byte comparison completed successfully. The log records 15931539456 bytes read in 188.161 seconds (84.7 MB/s), FULL_MEDIA_PATTERN_PASS, and EXIT_CODE=0 at 21:51:25 UTC on 2026-12-05. At that checkpoint the card contained the random test pattern, not a bootable image. The owner physically removed and reinserted the microSD card. At 22:22:45 UTC on 2026-12-05 the host revalidated the same removable USB reader identity, exact capacity and unmounted whole-disk state. The retained random reference passed its SHA-256 check. A second independent direct-I/O comparison after reinsertion read all 15931539456 bytes in 188.809 seconds (84.4 MB/s) and returned `POST_REINSERT_FULL_MEDIA_PATTERN_PASS` at 22:26:26 UTC. No new image had been written at that checkpoint. This test does not constitute F3 certification or prove long-term endurance.
 
 ## Release gates still outstanding
 
-- Qualify the first-boot expansion correction in actual images. FAT timestamp cause is established and the isolated boot-partition reconstruction test passes for both variants; complete corrected-image reproducibility remains unverified.
+- Qualify the corrected first-boot expansion service on actual hardware. The corrected assembly, including FAT and offline ext4 modifications, now passes whole-image reproducibility for both variants.
 - Flash the qualified card using the pinned flash utility, compare the complete image via direct readback, remove/reinsert, and independently compare again before booting.
 - Boot the actual pristine 8 GB distribution image without JTAG initialization or U-Boot intervention. Check first-boot expansion and per-device identities, then run repeatability and privileged runtime/hardware tests.
 - Run DDR/high-memory, PL DMA/interrupt, peripherals, networking and sustained stress qualification; collect failures rather than assume functionality.
@@ -54,3 +54,17 @@ No public release is approved by these intermediate results.
 ## Corrected-image integration
 
 The first corrected 8 GB assembly passed the complete static verifier. The 4 GB assembly stopped at the first-boot installer because the pristine 4 GB source had no `/etc/fstab`. Read-only inspection confirmed both variants have a FAT volume labeled `PYNQ` and the same upstream resize script and environment. The 8 GB source fstab contains `LABEL=PYNQ /boot vfat defaults,nofail 0 2`. Assembly supplies that mount entry if absent and rejects conflicting entries. The static verifier checks both the FAT volume label and root boot mount. The V4 path applies the root changes offline using e2fsprogs 1.47.4 and a fixed metadata epoch so kernel journal updates cannot introduce assembly-time variability.
+
+
+## Corrected full-image reproducibility
+
+Exact assembly source: `1a0227faa61da36302f5e8ced62d89db041fa293`. Both retained pristine V4 masters passed their original SHA-256 manifest. Seven first-boot fault-injection tests passed on the qualification host. Both independent offline ext4 reconstruction pairs passed complete byte comparisons and filesystem consistency checks. Four full independent assemblies (two per DDR variant) passed both static gates; each variant's two entire raw images matched byte-for-byte. Result: `BOTH_FULL_IMAGE_REPRO_PASS` on 2026-12-05 UTC.
+
+| Corrected candidate | Exact raw bytes | SHA-256 |
+|---|---:|---|
+| 4 GB SD25 | 8319401984 | `6d922b22f0f5b79b849ede3262602a411bfd96c19648b32a709713cd5d305dfe` |
+| 8 GB SD25 | 10737418240 | `fdb4af4ce54b97e34d81c725a6c249ece21ee86a858e810a4ea27503eeca42db` |
+
+The corrected 8 GB archive passed stream integrity, decompressed SHA-256, independent extraction and complete raw comparison (`ARCHIVE_CHECK=PASS`, `RECEIVED_ARCHIVE_8GB_PASS`). Archive SHA-256: `a13ccd96c73e061dc7c0fa8ffc4c22e30b9e89f56d537afe982dd1953d7b6f00`. The 4 GB archive qualification and physical-media transfer are separate gates. This is reproducibility of the pinned assembly pipeline and retained input images, not a full upstream source build or board qualification. The raw masters, second reconstructions, independently extracted candidates and logs remain private on the qualification host.
+
+Evidence files: `board-20261205/full-image-repro.log`, `ext4-repro-trial.log`, `corrected-archives.log`. Qualification remains draft-only.
