@@ -37,3 +37,6 @@
 - [Bootgen User Guide UG1283](https://docs.amd.com/r/en-US/ug1283-bootgen-user-guide) — AMD. Used for: ZynqMP boot-image structure, partition attributes, load addresses, and boot-header validation.
 - [Zynq mkbootimage/exbootimage](https://github.com/antmicro/zynq-mkbootimage/tree/521a7b059b88a75bbce3a3481ae83385d8e71bc9) — Antmicro. Used for: independently extracting and comparing firmware payloads in reconstructed ZynqMP boot images.
 - [MMC controller common properties](https://github.com/torvalds/linux/blob/v6.12/Documentation/devicetree/bindings/mmc/mmc-controller.yaml) — Linux kernel v6.12. Used for: SD bus max-frequency device-tree property semantics.
+- [Zynq UltraScale+ MPSoC FSBL initialization source](https://github.com/Xilinx/embeddedsw/blob/xilinx_v2024.1/lib/sw_apps/zynqmp_fsbl/src/xfsbl_initialization.c) — AMD/Xilinx; 2024.1, blob `18a0d2a49594aee13a6977e1f0296a534f796b94`. Used for: FSBL banner ordering, boot-device validation, and initialization boundaries.
+- [Zynq UltraScale+ FSBL diagnostic configuration](https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842019/Zynq+UltraScale+FSBL) — AMD. Used for: FSBL_DEBUG_INFO and FSBL_DEBUG_DETAILED diagnostic builds.
+- [Real Digital AUP-ZU3 board](https://www.realdigital.org/hardware/aup-zu3) — Real Digital. Used for: V4 variant-specific PYNQ 3.1.1 reference images.
