@@ -200,6 +200,14 @@ The V4 assembler mounts FAT with `noatime,tz=UTC` and sets the access and
 modification time of the replacement BOOT.BIN to a fixed UTC epoch value.
 The timestamp does not represent the firmware build date. This prevents
 wall-clock time from changing otherwise identical boot partitions.
+The V4 assembler also installs the root initialization files offline with
+`debugfs` (e2fsprogs 1.47.4 qualified) and a fixed `SOURCE_DATE_EPOCH`
+(2026-12-01 00:00 UTC). It checks ext4 before and after the offline edit.
+Both variants require the PYNQ FAT volume label and exactly one matching
+`/boot` mount entry in fstab. The installer creates that entry if absent
+and preserves an existing valid entry. Byte-identical reconstruction is
+qualified for exact retained inputs and the qualified host toolchain, not
+for a full upstream source build.
 
 ## First-boot initialization
 

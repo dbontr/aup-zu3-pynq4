@@ -46,3 +46,6 @@
 - [util-linux partx manual](https://man7.org/linux/man-pages/man8/partx.8.html) — util-linux. Used for: updating kernel partition geometry after partition-table growth.
 - [e2fsprogs resize2fs manual](https://man7.org/linux/man-pages/man8/resize2fs.8.html) — e2fsprogs. Used for: online ext4 expansion to the containing partition.
 - [e2fsprogs dumpe2fs manual](https://man7.org/linux/man-pages/man8/dumpe2fs.8.html) — e2fsprogs. Used for: reading ext4 block count and block size to verify expansion.
+
+- [e2fsprogs 1.47.4 debugfs source](https://github.com/tytso/e2fsprogs/tree/v1.47.4/debugfs) — e2fsprogs. Used for: offline ext4 file installation without mounting the filesystem read-write.
+- [e2fsprogs 1.47.4 filesystem open implementation](https://github.com/tytso/e2fsprogs/blob/v1.47.4/lib/ext2fs/openfs.c) — e2fsprogs. Used for: deterministic metadata time via `SOURCE_DATE_EPOCH`.

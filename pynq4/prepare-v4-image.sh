@@ -19,7 +19,7 @@ case "$variant" in
   *) usage ;;
 esac
 
-for program in python3 sha256sum cmp cp flock mount mountpoint umount realpath stat cut grep mktemp touch; do
+for program in python3 sha256sum cmp cp flock mount mountpoint umount realpath stat cut grep mktemp touch losetup e2fsck debugfs blkid; do
   command -v "$program" >/dev/null 2>&1 || fail "Missing tool: $program"
 done
 
@@ -82,6 +82,7 @@ work=$(mktemp -d /tmp/aup-zu3-v4-boot.XXXXXXXX)
 mkdir "$work/boot" "$work/root"
 created=0
 success=0
+root_device=
 cleanup() {
   for part in root boot; do
     if mountpoint -q "$work/$part"; then
@@ -91,6 +92,11 @@ cleanup() {
       fi
     fi
   done
+  if [[ -n "$root_device" ]] && ! losetup -d "$root_device"; then
+    echo "FAIL: cannot detach root loop device; output preserved for recovery" >&2
+    return 1
+  fi
+  rm -f -- "$work/resizefs.py" "$work/resizefs.service" "$work/fstab" "$work/resizefs.cmd"
   rmdir "$work/root" "$work/boot" "$work" 2>/dev/null || true
   if (( created && !success )); then rm -f -- "$output"; fi
 }
@@ -98,6 +104,7 @@ trap cleanup EXIT
 
 created=1
 cp --reflink=auto --sparse=always -- "$source_image" "$output"
+[[ "$(blkid -p -O "$boot_offset" -S "$boot_bytes" -s LABEL -o value "$output")" == PYNQ ]] || fail "Unexpected FAT volume label"
 mount -t vfat -o "rw,loop,noatime,tz=UTC,offset=$boot_offset,sizelimit=$boot_bytes" "$output" "$work/boot"
 
 for name in BOOT.BIN Image system.dtb extlinux/extlinux.conf; do
@@ -115,11 +122,17 @@ cmp -- "$vendor_boot" "$work/boot/BOOT.BIN" || fail "Boot firmware copy differs 
 sync
 umount "$work/boot"
 
-# Install the canonical first-boot initialization on the copied image only.
-mount -t ext4 -o "rw,loop,offset=$root_offset,sizelimit=$root_bytes" "$output" "$work/root"
-bash "$script_dir/resizefs-image.sh" install "$work/root"
-sync
+# Keep ext4 offline during writes: kernel mounts change journal and superblock
+# metadata with wall-clock time. Use a fixed release metadata epoch instead.
+root_device=$(losetup --find --show --offset "$root_offset" --sizelimit "$root_bytes" "$output")
+e2fsck -fn "$root_device"
+mount -t ext4 -o ro,noload "$root_device" "$work/root"
+bash "$script_dir/resizefs-image.sh" plan "$work/root" "$work"
 umount "$work/root"
+SOURCE_DATE_EPOCH=1796083200 debugfs -w -f "$work/resizefs.cmd" "$root_device"
+e2fsck -fn "$root_device"
+losetup -d "$root_device"
+root_device=
 
 # Filesystem, DDR variant, kernel ABI, XRT and PYNQ checks remain mandatory.
 bash "$script_dir/verify-image.sh" "$output" "$variant"

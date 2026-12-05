@@ -50,3 +50,7 @@ F3 and fio were not installed on the host. In their place, the qualification use
 - Investigate the reported external FSBL-stage failure with exact image identity and UART trace; SD25's locally reproduced U-Boot SD failure is a distinct failure stage.
 
 No public release is approved by these intermediate results.
+
+## Corrected-image integration
+
+The first corrected 8 GB assembly passed the complete static verifier. The 4 GB assembly stopped at the first-boot installer because the pristine 4 GB source had no `/etc/fstab`. Read-only inspection confirmed both variants have a FAT volume labeled `PYNQ` and the same upstream resize script and environment. The 8 GB source fstab contains `LABEL=PYNQ /boot vfat defaults,nofail 0 2`. Assembly supplies that mount entry if absent and rejects conflicting entries. The static verifier checks both the FAT volume label and root boot mount. The V4 path applies the root changes offline using e2fsprogs 1.47.4 and a fixed metadata epoch so kernel journal updates cannot introduce assembly-time variability.

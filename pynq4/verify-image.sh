@@ -12,7 +12,7 @@ case "$board" in
   4GB|8GB) ;;
   *) echo "Choose the physical DDR configuration: 4GB or 8GB" >&2; exit 2 ;;
 esac
-for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck modinfo modprobe; do
+for tool in python3 mount umount fdtget flock readelf find sha256sum losetup stat fsck.vfat e2fsck modinfo modprobe blkid; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 2; }
 done
 
@@ -71,6 +71,9 @@ e2fsck -fn "${loop_device}p2" || {
   echo "FAIL: ext4 root filesystem consistency check failed" >&2; exit 1
 }
 printf 'PASS: FAT32 and ext4 filesystem consistency\n'
+[[ "$(blkid -p -s LABEL -o value "${loop_device}p1")" == PYNQ ]] || {
+  echo "FAIL: unexpected FAT volume label" >&2; exit 1
+}
 mount -t vfat -o ro "${loop_device}p1" "$scratch/boot"
 
 boot="$scratch/boot"
