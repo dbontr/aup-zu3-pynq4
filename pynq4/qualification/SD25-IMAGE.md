@@ -65,6 +65,19 @@ Exact assembly source: `1a0227faa61da36302f5e8ced62d89db041fa293`. Both retained
 | 4 GB SD25 | 8319401984 | `6d922b22f0f5b79b849ede3262602a411bfd96c19648b32a709713cd5d305dfe` |
 | 8 GB SD25 | 10737418240 | `fdb4af4ce54b97e34d81c725a6c249ece21ee86a858e810a4ea27503eeca42db` |
 
-The corrected 8 GB archive passed stream integrity, decompressed SHA-256, independent extraction and complete raw comparison (`ARCHIVE_CHECK=PASS`, `RECEIVED_ARCHIVE_8GB_PASS`). Archive SHA-256: `a13ccd96c73e061dc7c0fa8ffc4c22e30b9e89f56d537afe982dd1953d7b6f00`. The 4 GB archive qualification and physical-media transfer are separate gates. This is reproducibility of the pinned assembly pipeline and retained input images, not a full upstream source build or board qualification. The raw masters, second reconstructions, independently extracted candidates and logs remain private on the qualification host.
+Both corrected archives passed stream integrity, decompressed SHA-256, independent extraction and complete raw comparison. Results: `RECEIVED_ARCHIVE_8GB_PASS`, `RECEIVED_ARCHIVE_4GB_PASS`, `BOTH_ARCHIVES_PASS` at 22:50:50 UTC on 2026-12-05.
+
+| Corrected archive | Exact bytes | SHA-256 |
+|---|---:|---|
+| 4 GB SD25 XZ | 2134066752 | `2fc9198a60ed2d937f8a393fdbe341ab02f718d4526867a13dc1e999231d219a` |
+| 8 GB SD25 XZ | 2125423268 | `a13ccd96c73e061dc7c0fa8ffc4c22e30b9e89f56d537afe982dd1953d7b6f00` |
+
+Physical-media transfer is a separate gate. This is reproducibility of the pinned assembly pipeline and retained input images, not a full upstream source build or board qualification. The raw masters, second reconstructions, independently extracted candidates and logs remain private on the qualification host.
 
 Evidence files: `board-20261205/full-image-repro.log`, `ext4-repro-trial.log`, `corrected-archives.log`. Qualification remains draft-only.
+
+## Independent first-boot runtime acceptance
+
+`verify-first-boot.py` and `test_verify_first_boot.py` were committed through `62d915571031363c63e64515db5ff754ff2a368e`. Both committed Git blob identities match the locally tested files. Twelve synthetic tests passed. The verifier is read-only and is intended to run under authorized board root privileges after a pristine cold boot. It checks the current boot's service evidence, firmware SHA-256, partition and filesystem geometry, active and persistent swap, boot mount, completion marker and machine identity. It has not yet passed on physical hardware.
+
+For the 8 GB SD25 variant: `sudo python3 verify-first-boot.py 8GB 008c06b74fcf2cbd89704c29e199e8ad7dd6abe25a8ad8db9eed7cb48be28ae0`. Use the matching approved firmware digest for the 4 GB variant. A passing runtime verifier does not substitute for the pristine-media pre-boot readback, independent board tests or functional PL qualification.
