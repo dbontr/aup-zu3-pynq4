@@ -3,12 +3,15 @@ set -euo pipefail
 
 # Assemble a V4 SD candidate with Real Digital's DDR-specific boot firmware.
 usage() {
-  echo "Usage: sudo bash prepare-v4-image.sh {4GB|8GB} <pynq4.img> <real-digital-BOOT.BIN> <output.img>" >&2
+  echo "Usage: sudo bash prepare-v4-image.sh {4GB|8GB} <pynq4.img> <BOOT.BIN> <output.img> [vendor|sd25]" >&2
   exit 2
 }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-(( EUID == 0 && $# == 4 )) || usage
+(( EUID == 0 && ($# == 4 || $# == 5) )) || usage
+profile=${5:-vendor}
+[[ "$profile" == vendor || "$profile" == sd25 ]] || usage
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 variant=$1
 case "$variant" in
   4GB) expected_boot_sha=41b4b05b9882eb5d4a6e90f727073b52dbe250b1f6e19c91944b83e41eef99d1 ;;
@@ -30,8 +33,12 @@ output=$(realpath -m -- "$4")
 [[ -d "$(dirname -- "$output")" ]] || fail "Output directory does not exist"
 
 boot_sha=$(sha256sum -- "$vendor_boot" | cut -d ' ' -f1)
-[[ "$boot_sha" == "$expected_boot_sha" ]] || fail "BOOT.BIN is not the pinned Real Digital $variant V4 firmware"
-[[ "$(stat -c '%s' -- "$vendor_boot")" == 1789376 ]] || fail "Unexpected BOOT.BIN length"
+if [[ "$profile" == vendor ]]; then
+  [[ "$boot_sha" == "$expected_boot_sha" ]] || fail "BOOT.BIN is not the pinned Real Digital $variant V4 firmware"
+  [[ "$(stat -c '%s' -- "$vendor_boot")" == 1789376 ]] || fail "Unexpected BOOT.BIN length"
+else
+  python3 "$script_dir/sd25-boot.py" "$variant" "$vendor_boot" || fail "SD25 firmware verification failed"
+fi
 
 # The vendor U-Boot must recognize the PYNQ 4 Image/system.dtb/extlinux layout.
 grep -aFq 'bootcmd=run distro_bootcmd' "$vendor_boot" ||
@@ -109,5 +116,5 @@ script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 bash "$script_dir/verify-image.sh" "$output" "$variant"
 
 success=1
-printf 'V4_BOOT_SHA256=%s\nIMAGE_SHA256=%s\n' "$boot_sha" "$(sha256sum -- "$output" | cut -d ' ' -f1)"
+printf 'BOOT_PROFILE=%s\nV4_BOOT_SHA256=%s\nIMAGE_SHA256=%s\n' "$profile" "$boot_sha" "$(sha256sum -- "$output" | cut -d ' ' -f1)"
 echo STATIC_V4_IMAGE_CHECK=PASS
