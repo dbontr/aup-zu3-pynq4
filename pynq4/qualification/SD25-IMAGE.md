@@ -22,7 +22,7 @@ Both XZ archives passed the pinned flash utility's archive mode: the raw input d
 | AUP-ZU3-4GB-PYNQ4-SD25.img.xz | 2134063396 | `b38addeeef5682db1dc06b2d8e7094637d1052a84043c4d3000ae74da3c07046` |
 | AUP-ZU3-8GB-PYNQ4-SD25.img.xz | 2125420012 | `c007b4afcd54abe1dd3b1e5ca6c44c01c66f10a0109363f15ab636d00d1efe84` |
 
-A second 8 GB assembly from identical inputs was initiated. Exact raw-image reconstruction is a distinct gate from archive integrity; FAT timestamps can introduce differences, and full upstream source-build reproducibility is still unverified.
+A second 8 GB assembly from identical inputs passed the complete static verifier, but full-image cmp reported the first difference at byte 5824567. The prefix through byte 4194304 (start of the FAT partition) and the region from byte 109051904 (start of ext4) to EOF both matched. The result is REASSEMBLY_DIFF confined_to_FAT. Identify and eliminate or explicitly account for FAT metadata differences before claiming byte-identical reconstruction. No exact FAT metadata cause has yet been established. Full upstream source-build reproducibility is still unverified.
 
 ## First-boot expansion fault
 
@@ -36,12 +36,12 @@ This is a release-blocking first-boot reliability defect. The correction must fa
 
 The returned 16 GB nominal removable card reported 15931539456 bytes and its existing BOOT.BIN matched the previously qualified 8 GB SD25 firmware. A full raw recovery image was saved privately on the qualification host, SHA-256 recorded, and a second independent direct-I/O read compared against the entire backup. Result: RECOVERY_BACKUP_AND_SECOND_READ_PASS. The backup is read-only and is not a distribution artifact.
 
-F3 and fio were not installed on the host. In their place, the qualification uses an independently generated 15931539456-byte random data file, a full-capacity buffered write with fsync, block-device buffer flush, and direct-I/O byte comparison against the reference file. The test is guarded by card identity, exact capacity, removable status, unmounted partitions, original BOOT.BIN match, verified backup, and an exclusive media lock. The random pattern and recovery backup both have recorded checksums. The destructive write was observed in progress; no full-capacity write/read pass is claimed yet. This test does not constitute F3 certification or prove long-term endurance.
+F3 and fio were not installed on the host. In their place, the qualification uses an independently generated 15931539456-byte random data file, a full-capacity buffered write with fsync, block-device buffer flush, and direct-I/O byte comparison against the reference file. The test is guarded by card identity, exact capacity, removable status, unmounted partitions, original BOOT.BIN match, verified backup, and an exclusive media lock. The random pattern and recovery backup both have recorded checksums. The full-capacity write, fsync, block-device buffer flush and independent direct-I/O byte comparison completed successfully. The log records 15931539456 bytes read in 188.161 seconds (84.7 MB/s), FULL_MEDIA_PATTERN_PASS, and EXIT_CODE=0 at 21:51:25 UTC on 2026-12-05. The card currently contains the random test pattern, not a bootable image. Physical reinsertion and a second direct comparison remain required. This test does not constitute F3 certification or prove long-term endurance.
 
 ## Release gates still outstanding
 
-- Complete full-capacity write/readback and repeat direct comparison after physical reinsertion.
-- Correct and qualify first-boot expansion failure handling; complete independent image reconstruction assessment.
+- Repeat full-capacity direct comparison after physical reinsertion; the initial full write/readback passed.
+- Correct and qualify first-boot expansion failure handling; investigate and resolve non-identical FAT-region reconstruction.
 - Flash the qualified card using the pinned flash utility, compare the complete image via direct readback, remove/reinsert, and independently compare again before booting.
 - Boot the actual pristine 8 GB distribution image without JTAG initialization or U-Boot intervention. Check first-boot expansion and per-device identities, then run repeatability and privileged runtime/hardware tests.
 - Run DDR/high-memory, PL DMA/interrupt, peripherals, networking and sustained stress qualification; collect failures rather than assume functionality.
