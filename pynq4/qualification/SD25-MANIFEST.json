@@ -7,7 +7,7 @@
   "release_approved": false,
   "qualification_date_utc": "2026-12-06",
   "assembly_revision": "ce1dfcb839df37950af2e20b5775bd4aea6c1a6f",
-  "evidence_revision": "20f4b536b4a2f48b7d23fc87bfd8ad0570f5330b",
+  "evidence_revision": "381f1865fb816b38b48ebda5d96b72849a957270",
   "evidence_path": "SD25-IMAGE.md",
   "upstream_software_provenance": {
     "pynq_revision": "d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f",
@@ -80,8 +80,8 @@
         "archive_derived_flash_and_full_readback": "pass",
         "post_reinsertion_readback": "pass",
         "pristine_first_boot": "pass",
-        "first_boot_runtime": "initializer_pass_independent_privileged_verifier_pending",
-        "physical_fpga_dma_irq_ddr_peripherals": "not_tested",
+        "first_boot_runtime": "pass",
+        "physical_fpga_dma_irq_ddr_peripherals": "partial_fpga_smoke_and_userspace_ddr_pass_dma_irq_and_peripherals_pending",
         "independent_board": "not_tested",
         "flash_report": {
           "filename": "8GB-flash-buffered-20261206T004256Z.txt",
@@ -128,6 +128,36 @@
             "filename": "ddr-pattern-runtime-capture.log",
             "bytes": 53788,
             "sha256": "2a34fbe9e487accad776b18e8409e0e4500b339738b0bc35ec5d72841e3c1670"
+          }
+        },
+        "privileged_runtime": {
+          "status": "pass",
+          "completed_utc": "2026-12-06T03:12:57Z",
+          "first_boot_verifier": {
+            "git_blob": "d9e6fe9cc71650c76e9deb449bab0d88c54f1511",
+            "sha256": "edf895d0df4ca0a15d9b993444a74e1a4faa74bdbf4822eb350f1ecc23cc8d04",
+            "exit_status": 0,
+            "marker": "FIRST_BOOT_RUNTIME_VERIFICATION=PASS"
+          },
+          "hardware_smoke_test": {
+            "git_blob": "9d8aff73501a06653b43b7f115c69b3c76208f23",
+            "sha256": "34cc76b072c3aab46987034dbfdd98822459d9ca9c985016db6cd7a3374bfd34",
+            "exit_status": 0,
+            "marker": "HARDWARE_SMOKE_TEST=PASS",
+            "fpga_base_overlay_programmed": true,
+            "xrt_allocation_and_synchronization": true,
+            "uio_interrupt_registration": true
+          },
+          "evidence": {
+            "filename": "privileged-runtime-capture.log",
+            "bytes": 8391,
+            "sha256": "fc04d1b2b8a86d66240263ac52acb424d44ea6c4b4bed8a1f4bad1a9eca1f67f"
+          },
+          "remaining": {
+            "axi_dma_data_transfer": "not_tested",
+            "delivered_fabric_interrupt": "not_tested",
+            "physical_peripheral_function": "not_tested",
+            "extended_endurance": "not_tested"
           }
         }
       }

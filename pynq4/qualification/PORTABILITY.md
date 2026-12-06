@@ -40,7 +40,7 @@ The three successful local SD25 cold boots preceded the replacement assembly ide
 
 | Target | Stock control | Current candidate cold boots | Independent flash and end-to-end qualification |
 | --- | --- | --- | --- |
-| Local 8 GB board | Not established for this test series | 1/3 passed | Initial flash, reinsertion and initialization passed; privileged runtime and hardware pending |
+| Local 8 GB board | Not established for this test series | 1/3 passed | Flash, reinsertion, initialization, privileged runtime, FPGA/XRT smoke and 5 GiB userspace DDR passed; DMA/IRQ, peripherals and endurance pending |
 | Independent 8 GB V4 board | Required | Not tested | Pending |
 | Independent 4 GB V4 board | Required | Not tested | Pending |
 
