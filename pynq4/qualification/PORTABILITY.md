@@ -36,9 +36,11 @@ is a draft qualification snapshot, not release authorization.
 
 ## Qualification matrix
 
-| Target | Stock control | SD25 existing-card cold boots | Independent flash and end-to-end qualification |
+The three successful local SD25 cold boots preceded the replacement assembly identified in the current manifest. They establish earlier firmware boot evidence, not acceptance of the current immutable distribution.
+
+| Target | Stock control | Current candidate cold boots | Independent flash and end-to-end qualification |
 | --- | --- | --- | --- |
-| Local 8 GB board | Not established for this test series | 3/3 passed | Pending |
+| Local 8 GB board | Not established for this test series | Pending | Pending |
 | Independent 8 GB V4 board | Required | Not tested | Pending |
 | Independent 4 GB V4 board | Required | Not tested | Pending |
 
