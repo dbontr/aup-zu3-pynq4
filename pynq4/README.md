@@ -21,6 +21,13 @@ The AUP-ZU3 vendor device tree uses PHY constants from Linux `dt-bindings/phy/ph
 
 ## Produced images
 
+The corrected SD25 distribution candidates are identified in the
+[SD25 candidate manifest](qualification/SD25-MANIFEST.json). Use that
+manifest for current raw and compressed SHA-256 values, byte counts,
+firmware pins, assembly revision and qualification status. The October
+EDF build record below identifies historical inputs, not the corrected
+SD25 distribution. Neither candidate is approved for release.
+
 The 4 GB and 8 GB PYNQ 4.0.0 images were built separately on Jupiter using Vivado/Vitis 2025.2 and EDF, and were retained as compressed files in private artifact store. Both image builds exited successfully. The raw images have valid MBR layouts with FAT32 boot partitions and Linux root partitions; each variant has distinct XSA, BOOT.BIN, device tree and image hashes.
 
 | Variant | Raw image | Compressed SHA-256 | Artifact availability |
@@ -106,8 +113,9 @@ sudo bash prepare-v4-image.sh 4GB AUP-ZU3-4GB-PYNQ4-4.0.0.img \
 ```
 
 The tool verifies pinned manufacturer `BOOT.BIN` digests, validates the MBR
-and extlinux boot paths, copies the original PYNQ 4.0 image without modifying
-its root filesystem, and runs the normal static image verifier.
+and extlinux boot paths, copies the original PYNQ 4.0 image, installs the canonical first-boot
+initialization and boot mount entry offline, and runs the normal static
+image verifier.
 
 The PYNQ 4.0 source image must already contain the correct variant's kernel
 modules, XRT configuration, FPGA overlays, `xilinx` render-group membership,
@@ -126,7 +134,8 @@ PYNQ/Jupyter operation, memory capacity, FPGA programming, and the complete
 UART record. Other AUP-ZU3 revisions require their own verified firmware
 configuration.
 
-The assembled images are retained outside this repository. The sanitized image manifest records checksums and build provenance without private artifact identifiers.
+The assembled images are retained outside this repository. The SD25 candidate
+manifest records the corrected distribution checksums and build provenance.
 The images include
 the board overlay and example notebooks. The 8 GB configuration has booted Linux on the actual board, recognized 7,940 MiB RAM, and loaded the base PYNQ 4.0 overlay with ZOCL. The integrated image candidate still requires its own flash, cold boot and peripheral acceptance checks. The 4 GB configuration remains hardware-untested
 until a compatible board is available.
