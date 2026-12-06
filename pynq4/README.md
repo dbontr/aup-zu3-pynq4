@@ -21,12 +21,9 @@ The AUP-ZU3 vendor device tree uses PHY constants from Linux `dt-bindings/phy/ph
 
 ## Produced images
 
-The corrected SD25 distribution candidates are identified in the
-[SD25 candidate manifest](qualification/SD25-MANIFEST.json). Use that
-manifest for current raw and compressed SHA-256 values, byte counts,
-firmware pins, assembly revision and qualification status. The October
-EDF build record below identifies historical inputs, not the corrected
-SD25 distribution. Neither candidate is approved for release.
+The current PYNQ 4.0.0 engineering evaluation images are available from [GitHub Releases](https://github.com/dbontr/aup-zu3-toolchains/releases/tag/v4.0.0-rc.1). The [qualification manifest](qualification/SD25-MANIFEST.json) records exact raw and compressed SHA-256 values, byte counts, firmware pins, assembly revision and qualification status. Release asset filenames omit the internal SD25 profile suffix; the bytes are unchanged.
+
+Both variants passed static verification, independent assembly and archive verification. The 8 GB image passed flash and post-reinsertion readback, pristine first boot, first-boot runtime verification, FPGA/XRT smoke testing and a 5 GiB userspace DDR pattern test. The 4 GB variant has not been tested on physical hardware. Repeat cold boots, actual DMA and fabric interrupt delivery, peripheral and endurance testing, and independent board validation remain required for full qualification. The historical EDF build record below identifies inputs, not the released images.
 
 The 4 GB and 8 GB PYNQ 4.0.0 images were built separately on Jupiter using Vivado/Vitis 2025.2 and EDF, and were retained as compressed files in private artifact store. Both image builds exited successfully. The raw images have valid MBR layouts with FAT32 boot partitions and Linux root partitions; each variant has distinct XSA, BOOT.BIN, device tree and image hashes.
 
@@ -126,19 +123,9 @@ does not repair other Linux userspace or kernel modules. Both images must pass
 `verify-image.sh` independently before any
 physical boot attempt.
 
-**Static success is not public-release qualification.** The 8 GB EDF
-bootloader was physically tested on one board, whereas the manufacturer-boot
-V4 images require new SD flash/readback and cold-boot validation on actual V4
-boards, including independent physical 4 GB testing. Confirm Linux startup,
-PYNQ/Jupyter operation, memory capacity, FPGA programming, and the complete
-UART record. Other AUP-ZU3 revisions require their own verified firmware
-configuration.
+**Static success is not full hardware qualification.** Each manufacturer-boot V4 or SD25 image requires flash/readback and cold-boot validation on its matching board revision. Consult the manifest for the specific firmware profile and completed gates. Other AUP-ZU3 revisions require their own verified firmware configuration.
 
-The assembled images are retained outside this repository. The SD25 candidate
-manifest records the corrected distribution checksums and build provenance.
-The images include
-the board overlay and example notebooks. The 8 GB configuration has booted Linux on the actual board, recognized 7,940 MiB RAM, and loaded the base PYNQ 4.0 overlay with ZOCL. The integrated image candidate still requires its own flash, cold boot and peripheral acceptance checks. The 4 GB configuration remains hardware-untested
-until a compatible board is available.
+The assembled engineering images are distributed as release assets rather than Git objects. The qualification manifest identifies the exact candidates and their test results. Preserve the original EDF and manufacturer images as separate inputs. The 8 GB candidate has passed local first-boot and FPGA/XRT smoke tests; independent hardware qualification and the physical 4 GB test remain open.
 
 The manufacturer overlay is built with Vivado 2024.1, while the boot
 and Linux stack come from PYNQ 4.0/EDF 2025.2. Physical validation
