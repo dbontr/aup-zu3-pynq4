@@ -112,3 +112,25 @@ Board administrative access remains required: sudo -n true returned 1 (password 
 ### Swap-query correction regression evidence
 
 On Saturn at 00:26:27 UTC on 2026-12-06, the exact four Python blobs from `ce1dfcb839df37950af2e20b5775bd4aea6c1a6f` were independently verified with `git hash-object` before execution. Python 3.14.10 ran `test-resizefs.py -v` as host root (8 tests, all passed), then `qualification/test_verify_first_boot.py -v` (13 tests, all passed). Both suites enforce the explicit `--show=NAME` column argument. Result: `SWAP_QUERY_REGRESSIONS_PASS`, exit 0. Evidence: `board-20261205/swap-query-regression-JLuDbV.log`, SHA-256 `76be92d3f0997c92e7eb2d8e0d3dfb4aa20230cb5d3f7364f1e5f6f1ca020524`. These are isolated host-side tests, not a new pristine-board runtime result. The physical command syntax was independently verified as described above. Both existing distribution artifacts remain blocked pending reconstruction and requalification.
+
+
+## Swap-compatible SD25 replacement: assembly checkpoint
+
+Assembly revision: `ce1dfcb839df37950af2e20b5775bd4aea6c1a6f`. On 2026-12-06 UTC, Saturn verified the Git blob identities of the canonical assembler, initializer, firmware patcher, static verifier, flash utility, unit tests and independent first-boot verifier. All shell syntax checks and 26 Python tests passed: 8 initialization, 13 runtime-verifier, and 5 SD25 firmware tests. Both pristine V4 input checksums and both pinned SD25 firmware checksums passed before assembly.
+
+| Retained pristine input | SHA-256 |
+|---|---|
+| AUP-ZU3-4GB-PYNQ4-4.0.0-V4.img | `8e596691b909fe770624c6c3df1dc7932d42f059bab715c1256793a4ab52a277` |
+| AUP-ZU3-8GB-PYNQ4-4.0.0-V4.img | `bc4c33d48aa1f335f52143583e2d9d610a235948460b374341d4cf6806147f9b` |
+
+Two independent 8 GB complete raw assemblies passed the canonical static checks and whole-image byte comparison. Each image is exactly 10737418240 bytes with SHA-256 `215a1b3a97a2780193beca594e208fc1d58880174af0555dd0df865ee744b69d`. Result: `8GB_FULL_IMAGE_REPRO_PASS`. This artifact is distinct from the earlier failed image. At the 00:36:06 UTC checkpoint, the assembly job was live and writing the 8 GB XZ archive; the archive gate and 4 GB replacement assembly were not yet complete. The job retains primary, independent and independently extracted images in a separate private evidence directory, `board-20261205/swap-qualified-candidates-ce1dfcb/`, with `qualification.log`. The historical candidate manifest must not be used as the replacement image manifest.
+
+### Preliminary subsystem observations (earlier flashed 8 GB artifact only)
+
+Read-only UART checks on the installed earlier image found the PL startup service successful (ExecMainStatus=0, nonzero start timestamp), active Jupyter and USB gadget services, XRT render node, four AXI performance-monitor UIO devices and a fabric UIO device with xilinx group read/write access. The fabric interrupt is registered, but its observed event counters were zero. The FPGA manager reported `unknown`; no overlay was programmed during this check. Local HTTP requests returned 301 on port 80 and 302 on port 9090. The USB network interface existed but reported link down. External network transport, actual FPGA programming, DMA, delivered interrupts and high-memory/stress testing are not qualified by these observations.
+
+Retained UART captures:
+- Subsystem inventory: 1923 bytes, 28 lines, SHA-256 `0415ae1cc3133390c4e92fff6bd3089c0f9cc103a2f97920be437acf26fab6d0`.
+- HTTP and UIO probe: 538 bytes, 11 lines, SHA-256 `c3b0064f3bb8f6a9b4e41d462b90aca17d71d6e4446a871b192731ba035109a9`.
+
+The powered board still contains the earlier image, not the replacement. The root-only board verifier requires administrator authentication. DMA/IRQ qualification also requires the verified Vivado-built loopback BIT/HWH pair; the existing Tcl source is not evidence of a completed hardware build. No physical replacement-image test or release approval is claimed at this checkpoint.
