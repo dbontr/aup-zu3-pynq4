@@ -136,7 +136,8 @@ def completion(environment, complete):
 
 
 def active_swap(path):
-    return str(path) in run('swapon', '--show', '--noheadings', '--raw', '--output', 'NAME').splitlines()
+    # util-linux 2.39.3 selects columns with the argument to --show.
+    return str(path) in run('swapon', '--show=NAME', '--noheadings', '--raw').splitlines()
 
 
 def check_swap_file(path):

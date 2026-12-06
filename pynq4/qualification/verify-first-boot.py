@@ -74,6 +74,11 @@ def configuration(environment, fstab, swaps):
     require(swaps.splitlines().count(SWAP) == 1, 'swap is active')
 
 
+def active_swap_names():
+    # The optional column argument belongs to --show on util-linux 2.39.3.
+    return run('swapon', '--show=NAME', '--noheadings', '--raw')
+
+
 def mount_matches(target, device, filesystem):
     source, kind = run('findmnt', '-n', '-o', 'SOURCE,FSTYPE',
                        '--mountpoint', target).split()
@@ -121,7 +126,7 @@ def main():
                        start, size, run('dumpe2fs', '-h', ROOT))
     print(f'DISK_SECTORS={sectors} ROOT_START={start} ROOT_SECTORS={size}')
     configuration(Path('/etc/environment').read_text(), Path('/etc/fstab').read_text(),
-                  run('swapon', '--show', '--noheadings', '--raw', '--output', 'NAME'))
+                  active_swap_names())
     meta = Path(SWAP).lstat()
     require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and meta.st_nlink == 1 and
             stat.S_IMODE(meta.st_mode) == 0o600 and meta.st_size == 512 * 1024 * 1024,

@@ -115,6 +115,15 @@ class InitializationTests(unittest.TestCase):
             r.initialize(self.env, self.swap, self.fstab)
         self.assertEqual(self.env.read_text().count('RESIZED=1'), 1)
 
+    def test_active_swap_uses_explicit_show_columns(self):
+        # util-linux 2.39.3 ignores a separate --output NAME selection.
+        def command(*args):
+            self.assertEqual(args, ('swapon', '--show=NAME', '--noheadings', '--raw'))
+            return '/var/swap\n/dev/zram0'
+        with patch.object(r, 'run', side_effect=command):
+            self.assertTrue(r.active_swap(Path('/var/swap')))
+            self.assertFalse(r.active_swap(Path('/var/swap-other')))
+
     @unittest.skipUnless(os.geteuid() == 0, 'swap ownership validation requires root')
     def test_swap_retry_and_duplicate_fstab(self):
         active = set()
@@ -128,7 +137,8 @@ class InitializationTests(unittest.TestCase):
             elif args[0] == 'blkid':
                 return 'swap'
             elif args[0] == 'swapon':
-                if args[1] == '--show':
+                if args[1].startswith('--show'):
+                    self.assertEqual(args, ('swapon', '--show=NAME', '--noheadings', '--raw'))
                     return '\n'.join(active)
                 if fail:
                     raise RuntimeError('injected swapon failure')

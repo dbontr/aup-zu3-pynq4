@@ -3,6 +3,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 spec=importlib.util.spec_from_file_location('verify',Path(__file__).with_name('verify-first-boot.py'))
 v=importlib.util.module_from_spec(spec);spec.loader.exec_module(v)
 class Tests(unittest.TestCase):
@@ -30,6 +31,10 @@ class Tests(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.config(env=self.env+'RESIZED=1\n')
     def test_duplicate_swap(self):
         with self.assertRaises(RuntimeError): self.config(fstab=self.fstab+'/var/swap none swap sw 0 0\n')
+    def test_swap_query_uses_explicit_show_columns(self):
+        with patch.object(v, 'run', return_value='/var/swap') as run:
+            self.config(swaps=v.active_swap_names())
+            run.assert_called_once_with('swapon', '--show=NAME', '--noheadings', '--raw')
     def test_inactive_swap(self):
         with self.assertRaises(RuntimeError): self.config(swaps='/dev/zram0')
     def test_missing_boot(self):

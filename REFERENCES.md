@@ -49,3 +49,4 @@
 
 - [e2fsprogs 1.47.4 debugfs source](https://github.com/tytso/e2fsprogs/tree/v1.47.4/debugfs) — e2fsprogs. Used for: offline ext4 file installation without mounting the filesystem read-write.
 - [e2fsprogs 1.47.4 filesystem open implementation](https://github.com/tytso/e2fsprogs/blob/v1.47.4/lib/ext2fs/openfs.c) — e2fsprogs. Used for: deterministic metadata time via `SOURCE_DATE_EPOCH`.
+- [util-linux 2.39.3 swapon manual](https://github.com/util-linux/util-linux/blob/v2.39.3/sys-utils/swapon.8.adoc) — util-linux. Used for: explicit --show=NAME active swap query on the target distribution.

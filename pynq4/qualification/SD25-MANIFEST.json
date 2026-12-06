@@ -3,7 +3,7 @@
   "board": "AUP-ZU3",
   "pynq_version": "4.0.0",
   "profile": "sd25",
-  "status": "draft_engineering_candidate",
+  "status": "draft_engineering_candidate_blocked",
   "release_approved": false,
   "qualification_date_utc": "2026-12-05",
   "assembly_revision": "1a0227faa61da36302f5e8ced62d89db041fa293",
@@ -50,7 +50,7 @@
         "archive_derived_flash_and_full_readback": "not_tested",
         "post_reinsertion_readback": "not_tested",
         "pristine_first_boot": "not_tested",
-        "first_boot_runtime": "not_tested",
+        "first_boot_runtime": "not_tested_shared_defect",
         "physical_fpga_dma_irq_ddr_peripherals": "not_tested",
         "independent_board": "not_tested"
       }
@@ -74,12 +74,13 @@
         "independent_raw_assembly": "pass",
         "archive_integrity_and_independent_extraction": "pass",
         "archive_derived_flash_and_full_readback": "pass",
-        "post_reinsertion_readback": "not_tested",
-        "pristine_first_boot": "not_tested",
-        "first_boot_runtime": "not_tested",
+        "post_reinsertion_readback": "not_performed_before_boot",
+        "pristine_first_boot": "linux_shell_observed_without_complete_preboot_evidence",
+        "first_boot_runtime": "fail",
         "physical_fpga_dma_irq_ddr_peripherals": "not_tested",
         "independent_board": "not_tested"
       }
     }
-  ]
+  ],
+  "runtime_defect": "The shared first-boot swap query fails on target util-linux 2.39.3. A source correction requires a fresh assembly and physical qualification of both variants."
 }

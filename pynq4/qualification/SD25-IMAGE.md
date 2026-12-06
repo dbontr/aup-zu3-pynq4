@@ -85,3 +85,26 @@ For the 8 GB SD25 variant: `sudo python3 verify-first-boot.py 8GB 008c06b74fcf2c
 ## Corrected 8 GB image flash
 
 The guard required the verified original recovery backup, previous full-capacity post-reinsertion media test, exact reader identity and capacity, unmounted state, known random-pattern prefix, reproducible raw master and independent archive extraction. The initial guard aborted before writing because the recovery checksum filename was incorrect. The retry corrected that filename and revalidated the backup. The pinned flash utility passed static checks, wrote the entire corrected 8 GB image, flushed writes and independently hashed exactly 10737418240 bytes using direct I/O. `WRITE_AND_FLUSH=PASS`, `READBACK_SHA256=fdb4af4ce54b97e34d81c725a6c249ece21ee86a858e810a4ea27503eeca42db`, `MEDIA_VERIFICATION=PASS` and `CORRECTED_8GB_FLASH_PASS` were recorded at 22:58:05 UTC on 2026-12-05. Evidence: `board-20261205/corrected-flash-retry.log` and `reproducible-flash-reports/`. The prior full-capacity random-pattern persistence check is distinct from the required post-reinsertion check of the newly flashed image. No pristine-image board boot or independent-board test has occurred yet.
+
+## Corrected 8 GB candidate: physical first-boot failure
+
+On 2026-12-06 UTC the card from the preceding flash trial was reported installed in the powered 8 GB board. The complete post-reinsertion preboot readback and power-on UART capture were not performed. The host flash report was rechecked, and the live Xilinx UART returned the Linux shell. No board files were modified during observation. This is not complete pristine-image acceptance.
+
+- Board: AUP-ZU3-8GB; kernel 6.12.40-xilinx-g0900176227cc; RAM 7940 MiB; PYNQ 4.0.0; Jupyter active.
+- BOOT.BIN SHA-256: `008c06b74fcf2cbd89704c29e199e8ad7dd6abe25a8ad8db9eed7cb48be28ae0` (approved pin).
+- Installed resizefs.py SHA-256: `639cd404735187d39e67e3018e60bbfad1c1baad86976252869e2950591f0947`, identical to the retained assembly source (Git blob `ac2d64feb5aeb4529d631ce180fcf53043a60052`).
+- SD capacity 15931539456 bytes; expanded root partition 15822470656 bytes; filesystem capacity 15470866432 bytes. Journal: `ROOT_EXPANSION=PASS sectors=30903263 blocks=3862907`.
+- /var/swap active with 536866816 usable bytes (524284 KiB in /proc/swaps). No persistent swap entry or RESIZED marker printed by the targeted grep checks.
+- resizefs.service Result=exit-code, ExecMainStatus=1, ActiveState=failed; journal: `FIRST_BOOT_RESIZE=FAIL: Swap did not activate`. The service was the only failed unit. First-boot runtime acceptance failed.
+
+The target's util-linux 2.39.3 returns all five columns when invoked with `swapon --show --noheadings --raw --output NAME`. The captured row is `/var/swap file 512M 0B -2` with trailing spaces. The exact-line comparison therefore rejects active swap. On the same board, `swapon --show=NAME --noheadings --raw` returned exactly the ten bytes `2f 76 61 72 2f 73 77 61 70 0a`. The [util-linux 2.39.3 manual](https://github.com/util-linux/util-linux/blob/v2.39.3/sys-utils/swapon.8.adoc) documents the column argument to --show. This establishes a command-line compatibility defect, not a failure to allocate swap or a demonstrated activation race.
+
+The initializer and independent verifier use the explicit --show=NAME form. Regression tests enforce the argument vector. The code correction does not change the existing flashed artifact. Test the source, reconstruct both distributions with distinct identities, and repeat the applicable qualification gates.
+
+| Retained UART evidence | Bytes / lines | SHA-256 |
+|---|---:|---|
+| candidate-runtime-KPT4Ze.uart.log | 1934 / 31 | `225add77ec928cc214a48280253cb7100839b05e4d1d5e92607187983a5df6e1` |
+| candidate-swap-kJP2x9.uart.log | 1368 / 26 | `c0cbbcea29087a7d2fd1dcd93cc89ec147480f1574d4bdaa8db2b0cad741162c` |
+| candidate-syntax-TLPi5v.uart.log | 1161 / 16 | `9b085d0b5622575f48a7a15f771e84b76188e4867eeda61dab3b26f69c1b9cdb` |
+
+Board administrative access remains required: sudo -n true returned 1 (password required). The 4 GB candidate has the same initializer but is hardware-untested. No release is approved.
