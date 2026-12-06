@@ -108,3 +108,7 @@ The initializer and independent verifier use the explicit --show=NAME form. Regr
 | candidate-syntax-TLPi5v.uart.log | 1161 / 16 | `9b085d0b5622575f48a7a15f771e84b76188e4867eeda61dab3b26f69c1b9cdb` |
 
 Board administrative access remains required: sudo -n true returned 1 (password required). The 4 GB candidate has the same initializer but is hardware-untested. No release is approved.
+
+### Swap-query correction regression evidence
+
+On Saturn at 00:26:27 UTC on 2026-12-06, the exact four Python blobs from `ce1dfcb839df37950af2e20b5775bd4aea6c1a6f` were independently verified with `git hash-object` before execution. Python 3.14.10 ran `test-resizefs.py -v` as host root (8 tests, all passed), then `qualification/test_verify_first_boot.py -v` (13 tests, all passed). Both suites enforce the explicit `--show=NAME` column argument. Result: `SWAP_QUERY_REGRESSIONS_PASS`, exit 0. Evidence: `board-20261205/swap-query-regression-JLuDbV.log`, SHA-256 `76be92d3f0997c92e7eb2d8e0d3dfb4aa20230cb5d3f7364f1e5f6f1ca020524`. These are isolated host-side tests, not a new pristine-board runtime result. The physical command syntax was independently verified as described above. Both existing distribution artifacts remain blocked pending reconstruction and requalification.
