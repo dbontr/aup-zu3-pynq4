@@ -29,3 +29,24 @@
 - [AMD AXI DMA product guide PG021](https://docs.amd.com/r/en-US/pg021_axi_dma) — AMD. Used for: AXI DMA MM2S/S2MM loopback topology, control, and completion interrupts.
 - [PYNQ 4.0 DMA driver](https://github.com/Xilinx/PYNQ/blob/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/pynq/lib/dma.py) — AMD/Xilinx. Used for: PYNQ DMA transfer and interrupt-wait semantics.
 - [Vivado Design Suite Tcl Command Reference UG835](https://docs.amd.com/r/en-US/ug835-vivado-tcl-commands) — AMD. Used for: IP Integrator graph generation, synthesis, implementation, and platform export.
+- [Real Digital AUP-ZU3 4 GB PYNQ 3.1.1 boot archive](https://df5xthistukvx.cloudfront.net/AUP-ZU3-3.1.1-4GB-21Apr2026.tar.gz) — Real Digital; April 2026 V4 board package. Used for: variant-specific tested PS boot firmware and pinned boot-file digest.
+- [Real Digital AUP-ZU3 8 GB PYNQ 3.1.1 boot archive](https://df5xthistukvx.cloudfront.net/AUP-ZU3-3.1.1-8GB-21Apr2026.tar.gz) — Real Digital; April 2026 V4 board package. Used for: variant-specific tested PS boot firmware and pinned boot-file digest.
+- [U-Boot distro boot](https://docs.u-boot.org/en/v2024.01/develop/distro.html) — U-Boot; v2024.01. Used for: extlinux configuration discovery and boot method compatibility.
+
+- [AMD Bootgen 2025.1 source](https://github.com/Xilinx/bootgen/tree/98a74ba333163fc3f3ac9614327c36ec61677444) — AMD/Xilinx. Used for: independent Zynq UltraScale+ boot-header and partition-table inspection and checksum validation.
+- [Bootgen User Guide UG1283](https://docs.amd.com/r/en-US/ug1283-bootgen-user-guide) — AMD. Used for: ZynqMP boot-image structure, partition attributes, load addresses, and boot-header validation.
+- [Zynq mkbootimage/exbootimage](https://github.com/antmicro/zynq-mkbootimage/tree/521a7b059b88a75bbce3a3481ae83385d8e71bc9) — Antmicro. Used for: independently extracting and comparing firmware payloads in reconstructed ZynqMP boot images.
+- [MMC controller common properties](https://github.com/torvalds/linux/blob/v6.12/Documentation/devicetree/bindings/mmc/mmc-controller.yaml) — Linux kernel v6.12. Used for: SD bus max-frequency device-tree property semantics.
+- [Zynq UltraScale+ MPSoC FSBL initialization source](https://github.com/Xilinx/embeddedsw/blob/xilinx_v2024.1/lib/sw_apps/zynqmp_fsbl/src/xfsbl_initialization.c) — AMD/Xilinx; 2024.1, blob `18a0d2a49594aee13a6977e1f0296a534f796b94`. Used for: FSBL banner ordering, boot-device validation, and initialization boundaries.
+- [Zynq UltraScale+ FSBL diagnostic configuration](https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842019/Zynq+UltraScale+FSBL) — AMD. Used for: FSBL_DEBUG_INFO and FSBL_DEBUG_DETAILED diagnostic builds.
+- [Real Digital AUP-ZU3 board](https://www.realdigital.org/hardware/aup-zu3) — Real Digital. Used for: V4 variant-specific PYNQ 3.1.1 reference images.
+
+- [PYNQ resizefs package](https://github.com/Xilinx/PYNQ/tree/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f/sdbuild/packages/resizefs) — AMD/Xilinx. Used for: first-boot service ownership, upstream expansion and swap initialization behavior.
+- [cloud-utils growpart manual](https://github.com/canonical/cloud-utils/blob/main/man/growpart.1) — Canonical. Used for: growth thresholds and success, no-space and error exit status semantics.
+- [util-linux partx manual](https://man7.org/linux/man-pages/man8/partx.8.html) — util-linux. Used for: updating kernel partition geometry after partition-table growth.
+- [e2fsprogs resize2fs manual](https://man7.org/linux/man-pages/man8/resize2fs.8.html) — e2fsprogs. Used for: online ext4 expansion to the containing partition.
+- [e2fsprogs dumpe2fs manual](https://man7.org/linux/man-pages/man8/dumpe2fs.8.html) — e2fsprogs. Used for: reading ext4 block count and block size to verify expansion.
+
+- [e2fsprogs 1.47.4 debugfs source](https://github.com/tytso/e2fsprogs/tree/v1.47.4/debugfs) — e2fsprogs. Used for: offline ext4 file installation without mounting the filesystem read-write.
+- [e2fsprogs 1.47.4 filesystem open implementation](https://github.com/tytso/e2fsprogs/blob/v1.47.4/lib/ext2fs/openfs.c) — e2fsprogs. Used for: deterministic metadata time via `SOURCE_DATE_EPOCH`.
+- [util-linux 2.39.3 swapon manual](https://github.com/util-linux/util-linux/blob/v2.39.3/sys-utils/swapon.8.adoc) — util-linux. Used for: explicit --show=NAME active swap query on the target distribution.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Expand the AUP-ZU3 SD root filesystem and configure swap
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/resizefs.py
+RemainAfterExit=yes
+
+[Install]
+WantedBy=basic.target
