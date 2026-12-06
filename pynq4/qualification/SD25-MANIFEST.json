@@ -7,7 +7,7 @@
   "release_approved": false,
   "qualification_date_utc": "2026-12-06",
   "assembly_revision": "ce1dfcb839df37950af2e20b5775bd4aea6c1a6f",
-  "evidence_revision": "7f9bb7d5d475949b8e560c504a1fb532274b5df9",
+  "evidence_revision": "20f4b536b4a2f48b7d23fc87bfd8ad0570f5330b",
   "evidence_path": "SD25-IMAGE.md",
   "upstream_software_provenance": {
     "pynq_revision": "d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f",
@@ -114,6 +114,21 @@
             "FIRST_BOOT_RESIZE=PASS"
           ],
           "failed_systemd_units": 0
+        },
+        "ddr_userspace_pattern": {
+          "status": "pass",
+          "allocation_bytes": 5368709120,
+          "patterns": [
+            "0x123456789abcdef0",
+            "0xfedcba9876543210"
+          ],
+          "exit_status": 0,
+          "scope": "CPU userspace virtual-memory allocation and full pattern comparison; physical address coverage and absence of paging not independently verified",
+          "evidence": {
+            "filename": "ddr-pattern-runtime-capture.log",
+            "bytes": 53788,
+            "sha256": "2a34fbe9e487accad776b18e8409e0e4500b339738b0bc35ec5d72841e3c1670"
+          }
         }
       }
     }

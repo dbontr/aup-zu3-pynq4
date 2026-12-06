@@ -186,3 +186,9 @@ The unprivileged XRT allocation probe returned exit 1 with `RuntimeError: Overla
 | first-boot-runtime-capture.log | 52916 / 748 | `bd131102d7c2ffeb06167fd1de87961efdf3c41050f6da5e10ba6b2f599f4086` |
 
 The first-boot initialization defect is resolved on a pristine, archive-derived, independently read-back physical image. Two more physical cold boots, privileged runtime verification, hardware acceptance and independent-board tests remain required.
+
+### Replacement 8 GB userspace DDR pattern test
+
+At 01:22:12 UTC on 2026-12-06, the ordinary board user completed two full address-dependent write/read comparisons of a 5 GiB NumPy uint64 allocation. Before allocation, MemAvailable was 7728008 kB. For each seed (0x123456789abcdef0 and 0xfedcba9876543210), the test filled every element with its virtual array index XOR the seed, in chunks of 8388608 uint64 elements, then compared every chunk to independently regenerated expected values. Both seeds returned PASS, followed by `DDR_5GIB_PATTERN_PASS` and `DDR_RC=0`. No administrator credential was transmitted. The 120-second timeout did not expire. This validates a large userspace memory workload but does not establish specific physical DDR address coverage, independently prove absence of paging, replace PL DMA/IRQ testing, or constitute extended endurance qualification.
+
+Retained evidence: `ddr-pattern-runtime-capture.log`, 53788 bytes / 759 lines, SHA-256 `2a34fbe9e487accad776b18e8409e0e4500b339738b0bc35ec5d72841e3c1670`. The privileged verifier remains pending owner authentication.
