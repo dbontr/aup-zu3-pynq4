@@ -7,7 +7,7 @@
   "release_approved": false,
   "qualification_date_utc": "2026-12-06",
   "assembly_revision": "ce1dfcb839df37950af2e20b5775bd4aea6c1a6f",
-  "evidence_revision": "9e9709ef8811c523928782ddf4fec5ccc124aa66",
+  "evidence_revision": "17a1631f525fd7109f2a3044976591f9ae240dd2",
   "evidence_path": "SD25-IMAGE.md",
   "upstream_software_provenance": {
     "pynq_revision": "d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f",
@@ -29,7 +29,8 @@
       "-T2",
       "-3",
       "-k"
-    ]
+    ],
+    "qualification_log_sha256": "f8223d4fe49ab8425f357536cdf8695feeaf56429c337d7cce443a718ac4022e"
   },
   "variants": [
     {
@@ -41,15 +42,15 @@
       },
       "compressed": {
         "filename": "AUP-ZU3-4GB-PYNQ4-SD25.img.xz",
-        "bytes": null,
-        "sha256": null
+        "bytes": 2134066788,
+        "sha256": "eb50e8adad281c3348aa0c3dbed7d2594f5df63eb1dedb133d0992019637ea70"
       },
       "boot_bin_sha256": "1ddecccdf591f0998d8cfcedb1a0926a24e531a3eb50e9c433d9a36958ac9828",
       "retained_input_filename": "AUP-ZU3-4GB-PYNQ4-4.0.0-V4.img",
       "qualification": {
         "static_image": "pass",
         "independent_raw_assembly": "pass",
-        "archive_integrity_and_independent_extraction": "pending",
+        "archive_integrity_and_independent_extraction": "pass",
         "archive_derived_flash_and_full_readback": "not_tested",
         "post_reinsertion_readback": "not_tested",
         "pristine_first_boot": "not_tested",
