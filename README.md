@@ -1,15 +1,33 @@
-# AUP-ZU3 development environments
+# AUP-ZU3 PYNQ and development toolchains
 
-Two independent, shareable build flows:
+PYNQ 4.0.0 SD-card images and reproducible assembly tools for the AUP-ZU3 4 GB and 8 GB boards, with separate PYNQ/EDF 2025.2 and vendor PetaLinux 2024.1 development environments.
 
-- `pynq4/`: PYNQ 4.0.0, EDF and Vivado/Vitis 2025.2. The Docker image uses an exact upstream PYNQ source revision.
-- `vendor-2024.1/`: AUP-ZU3/PetaLinux 2024.1 on Ubuntu 22.04. See its own README and `run.sh`.
+## Download PYNQ 4.0.0
 
-This repository contains no licensed AMD tools, account credentials, board disk images, or build caches. Source revisions are pinned, but upstream package downloads must also be frozen for byte-for-byte container reproducibility.
+[Release candidate v4.0.0-rc.1](https://github.com/dbontr/aup-zu3-toolchains/releases/tag/v4.0.0-rc.1)
 
-## PYNQ 4.0.0
+| Board | Image | Download size | Qualification |
+| --- | --- | ---: | --- |
+| 4 GB | [AUP-ZU3-4GB-PYNQ-4.0.0.img.xz](https://github.com/dbontr/aup-zu3-toolchains/releases/download/v4.0.0-rc.1/AUP-ZU3-4GB-PYNQ-4.0.0.img.xz) | 1.99 GiB | Offline verified; physical test pending |
+| 8 GB | [AUP-ZU3-8GB-PYNQ-4.0.0.img.xz](https://github.com/dbontr/aup-zu3-toolchains/releases/download/v4.0.0-rc.1/AUP-ZU3-8GB-PYNQ-4.0.0.img.xz) | 1.98 GiB | Local first boot, FPGA/XRT and 5 GiB userspace DDR test passed |
 
-Use an isolated Linux x86-64 EDA host with Docker, sufficient disk and authorized Vivado/Vitis 2025.2.
+Select the image for the board's DDR capacity. Both variants use the corrected first-boot initializer and pinned variant-specific firmware. The release is for engineering evaluation, not manufacturer certification or full production qualification. Independent board tests, DMA transfers, delivered fabric interrupts, repeat cold boots and endurance checks remain pending. See [qualification issue #2](https://github.com/dbontr/aup-zu3-toolchains/issues/2).
+
+### Install
+
+1. Download the matching archive, [SHA256SUMS](https://github.com/dbontr/aup-zu3-toolchains/releases/download/v4.0.0-rc.1/SHA256SUMS) and [RAW-SHA256SUMS](https://github.com/dbontr/aup-zu3-toolchains/releases/download/v4.0.0-rc.1/RAW-SHA256SUMS). Verify the selected archive's SHA-256 before extracting with XZ Utils or 7-Zip.
+2. Verify the extracted raw image against its entry in RAW-SHA256SUMS. Use a genuine microSD card of at least 16 GB.
+3. Flash the selected raw image and verify its full readback before boot. Follow the [flash and verification procedure](pynq4/README.md#byte-exact-sd-card-qualification). Flashing erases the selected card.
+4. Set the board's boot switch to SD, connect the PROG UART at 115200 8N1, and power on. Allow the first-boot service to expand the root filesystem and initialize swap. See the [installation notes](https://github.com/dbontr/aup-zu3-toolchains/releases/download/v4.0.0-rc.1/README.txt).
+
+The [qualification manifest](pynq4/qualification/SD25-MANIFEST.json) records exact image bytes, hashes, source revisions and hardware results. Its internal assembly filenames differ from the release filenames; their contents are identical. See [qualification evidence](pynq4/qualification/SD25-IMAGE.md) and [independent testing](pynq4/qualification/PORTABILITY.md).
+
+## Build environments
+
+- [PYNQ 4.0.0](pynq4/README.md): pinned PYNQ source, EDF, Vivado/Vitis 2025.2, board definitions, image assembly and verification.
+- [Vendor PetaLinux 2024.1](vendor-2024.1/README.md): independent Ubuntu 22.04 environment for vendor tooling.
+
+Use an isolated Linux x86-64 EDA guest with Docker, sufficient disk and authorized Vivado/Vitis 2025.2.
 
 ```sh
 bash scripts/prepare.sh
@@ -19,25 +37,15 @@ export XILINXD_LICENSE_FILE=/path/to/authorized/license
 ALLOW_PRIVILEGED_EDA=1 bash scripts/run-container.sh bash
 ```
 
-The container needs host networking and elevated mount privileges for the upstream root-filesystem build. Run it **only in an authorized isolated EDA guest**, never on a router or general-purpose Kubernetes host. Install AMD tools separately; do not bake them or their licenses into an image.
+The container requires host networking and elevated mount privileges for the upstream root filesystem build. Run it only in an authorized isolated EDA guest, not on a router or shared host. Install licensed AMD tools separately; do not include tools or licenses in exported images. Provide the matching DDR-specific XSAs before invoking upstream SD-build targets.
 
-`prepare.sh` also creates the 4 GB and 8 GB PYNQ board definitions. Provide separate verified DDR-specific XSAs under the generated `base/` folders before invoking upstream `sdbuild` Make targets. Consult `pynq4/README.md` for image assembly, CMA configuration and offline checks.
+Byte-identical assembly is verified from the retained pinned inputs on the qualified host. Full upstream source-build reproducibility is not verified. [Source provenance](PROVENANCE.json) and [references](REFERENCES.md) document the upstream revisions and technical sources.
 
-## Validation and distribution
-
-The recorded PYNQ 4.0 images were assembled and statically inspected; **physical boot, DDR stress and FPGA DMA have not been accepted**. The source manifest records their checksums but the large images are deliberately not committed. Use a release asset or artifact store for verified compressed images. `pynq4/IMAGE-MANIFEST.json` is an offline build provenance record, not a boot certification.
-
-Run `bash -n` on the launch scripts, review the Dockerfile and mounts, build the image in the EDA guest, and verify the generated image before flashing any card. Preserve the official vendor image as fallback until physical tests pass.
-
-Upstream: https://github.com/Xilinx/PYNQ and https://github.com/Xilinx/AUP-ZU3. See `REFERENCES.md` for the toolchain and build documentation.
-
-## Export and reuse the development image
-
-After building and reviewing the base image, export it as a checksum-verified Docker image archive:
+### Export and reuse the development environment
 
 ```sh
 ALLOW_IMAGE_EXPORT=1 bash scripts/export-image.sh /outside/git/aup-zu3-pynq4.tar.gz
 bash scripts/import-image.sh /outside/git/aup-zu3-pynq4.tar.gz
 ```
 
-The archive is an image export, not a running-container checkpoint. Host-mounted Vivado/Vitis tools, licenses, workspaces and caches are not included. Never publish an image modified to contain licensed software or credentials. Store large image archives outside Git history.
+The export is a Docker image archive, not a running-container checkpoint. Mounted tools, licenses, workspaces and caches are not included. Keep licensed software, credentials and large artifacts out of Git history. Distribute the SD images through GitHub Releases.
