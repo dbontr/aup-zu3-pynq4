@@ -27,6 +27,17 @@ The [qualification manifest](pynq4/qualification/SD25-MANIFEST.json) records exa
 - [PYNQ 4.0.0](pynq4/README.md): pinned PYNQ source, EDF, Vivado/Vitis 2025.2, board definitions, image assembly and verification.
 - [Vendor PetaLinux 2024.1](vendor-2024.1/README.md): independent Ubuntu 22.04 environment for vendor tooling.
 
+### Upstream source repositories
+
+The source inputs are Git submodules pinned to the exact revisions recorded in [PROVENANCE.json](PROVENANCE.json):
+
+| Submodule | Upstream source | Pinned commit |
+| --- | --- | --- |
+| [`upstream/AUP-ZU3`](upstream/AUP-ZU3) | [AMD/Xilinx AUP-ZU3](https://github.com/Xilinx/AUP-ZU3) | [`4a12dc8`](https://github.com/Xilinx/AUP-ZU3/commit/4a12dc86e310c696c6466fd96bcb971f76b957c7) |
+| [`upstream/PYNQ`](upstream/PYNQ) | [AMD/Xilinx PYNQ 4.0.0](https://github.com/Xilinx/PYNQ) | [`d90670c`](https://github.com/Xilinx/PYNQ/commit/d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f) |
+
+After cloning this repository, initialize only the two direct submodules with `git submodule update --init --checkout -- upstream/AUP-ZU3 upstream/PYNQ`, or run `scripts/prepare.sh` to initialize them and generate the board definitions. The manufacturer's AUP-ZU3 repository contains its own older PYNQ submodule; that nested checkout is not the PYNQ 4.0.0 build input. The build uses `upstream/PYNQ` directly. Do not update the source pins without reviewing provenance and requalifying affected artifacts.
+
 Use an isolated Linux x86-64 EDA guest with Docker, sufficient disk and authorized Vivado/Vitis 2025.2.
 
 ```sh

@@ -1,0 +1,6 @@
+[submodule "upstream/AUP-ZU3"]
+	path = upstream/AUP-ZU3
+	url = https://github.com/Xilinx/AUP-ZU3.git
+[submodule "upstream/PYNQ"]
+	path = upstream/PYNQ
+	url = https://github.com/Xilinx/PYNQ.git

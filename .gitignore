@@ -1,4 +1,6 @@
-upstream/
+/upstream/*
+!/upstream/AUP-ZU3
+!/upstream/PYNQ
 .env
 .env.*
 !.env.example
