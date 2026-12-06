@@ -3,11 +3,11 @@
   "board": "AUP-ZU3",
   "pynq_version": "4.0.0",
   "profile": "sd25",
-  "status": "draft_engineering_candidate_blocked",
+  "status": "draft_engineering_candidate_pending_physical_qualification",
   "release_approved": false,
-  "qualification_date_utc": "2026-12-05",
-  "assembly_revision": "1a0227faa61da36302f5e8ced62d89db041fa293",
-  "evidence_revision": "7f6899dfc9a4c44e4c20e379c6ba77d3ffa57c7d",
+  "qualification_date_utc": "2026-12-06",
+  "assembly_revision": "ce1dfcb839df37950af2e20b5775bd4aea6c1a6f",
+  "evidence_revision": "9e9709ef8811c523928782ddf4fec5ccc124aa66",
   "evidence_path": "SD25-IMAGE.md",
   "upstream_software_provenance": {
     "pynq_revision": "d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f",
@@ -19,7 +19,10 @@
   "reproducibility": {
     "scope": "Byte-identical assembly from retained pristine V4 images and pinned variant-specific SD25 firmware on the qualified host",
     "full_upstream_source_build": "not_verified",
-    "retained_input_sha256": "Recorded in the qualification host input SHA256SUMS; exact input digests are not included in this record.",
+    "retained_input_sha256": {
+      "4GB": "8e596691b909fe770624c6c3df1dc7932d42f059bab715c1256793a4ab52a277",
+      "8GB": "bc4c33d48aa1f335f52143583e2d9d610a235948460b374341d4cf6806147f9b"
+    },
     "e2fsprogs": "1.47.4",
     "source_date_epoch": 1796083200,
     "xz_arguments": [
@@ -34,23 +37,23 @@
       "raw": {
         "filename": "AUP-ZU3-4GB-PYNQ4-SD25.img",
         "bytes": 8319401984,
-        "sha256": "6d922b22f0f5b79b849ede3262602a411bfd96c19648b32a709713cd5d305dfe"
+        "sha256": "75faa8f0e4d11d9d67fd5557918479e698194fc95b648574f6abab2053725e60"
       },
       "compressed": {
         "filename": "AUP-ZU3-4GB-PYNQ4-SD25.img.xz",
-        "bytes": 2134066752,
-        "sha256": "2fc9198a60ed2d937f8a393fdbe341ab02f718d4526867a13dc1e999231d219a"
+        "bytes": null,
+        "sha256": null
       },
       "boot_bin_sha256": "1ddecccdf591f0998d8cfcedb1a0926a24e531a3eb50e9c433d9a36958ac9828",
       "retained_input_filename": "AUP-ZU3-4GB-PYNQ4-4.0.0-V4.img",
       "qualification": {
         "static_image": "pass",
         "independent_raw_assembly": "pass",
-        "archive_integrity_and_independent_extraction": "pass",
+        "archive_integrity_and_independent_extraction": "pending",
         "archive_derived_flash_and_full_readback": "not_tested",
         "post_reinsertion_readback": "not_tested",
         "pristine_first_boot": "not_tested",
-        "first_boot_runtime": "not_tested_shared_defect",
+        "first_boot_runtime": "not_tested",
         "physical_fpga_dma_irq_ddr_peripherals": "not_tested",
         "independent_board": "not_tested"
       }
@@ -60,12 +63,12 @@
       "raw": {
         "filename": "AUP-ZU3-8GB-PYNQ4-SD25.img",
         "bytes": 10737418240,
-        "sha256": "fdb4af4ce54b97e34d81c725a6c249ece21ee86a858e810a4ea27503eeca42db"
+        "sha256": "215a1b3a97a2780193beca594e208fc1d58880174af0555dd0df865ee744b69d"
       },
       "compressed": {
         "filename": "AUP-ZU3-8GB-PYNQ4-SD25.img.xz",
-        "bytes": 2125423268,
-        "sha256": "a13ccd96c73e061dc7c0fa8ffc4c22e30b9e89f56d537afe982dd1953d7b6f00"
+        "bytes": 2125423304,
+        "sha256": "a5339caa8e7375b6ac7f43866c27bc593729b6018b4364603330aeb1b1735b16"
       },
       "boot_bin_sha256": "008c06b74fcf2cbd89704c29e199e8ad7dd6abe25a8ad8db9eed7cb48be28ae0",
       "retained_input_filename": "AUP-ZU3-8GB-PYNQ4-4.0.0-V4.img",
@@ -73,14 +76,25 @@
         "static_image": "pass",
         "independent_raw_assembly": "pass",
         "archive_integrity_and_independent_extraction": "pass",
-        "archive_derived_flash_and_full_readback": "pass",
-        "post_reinsertion_readback": "not_performed_before_boot",
-        "pristine_first_boot": "linux_shell_observed_without_complete_preboot_evidence",
-        "first_boot_runtime": "fail",
+        "archive_derived_flash_and_full_readback": "in_progress",
+        "post_reinsertion_readback": "not_tested",
+        "pristine_first_boot": "not_tested",
+        "first_boot_runtime": "not_tested",
         "physical_fpga_dma_irq_ddr_peripherals": "not_tested",
         "independent_board": "not_tested"
       }
     }
   ],
-  "runtime_defect": "The shared first-boot swap query fails on target util-linux 2.39.3. A source correction requires a fresh assembly and physical qualification of both variants."
+  "previous_candidate_manifest": {
+    "revision": "9e9709ef8811c523928782ddf4fec5ccc124aa66",
+    "path": "pynq4/qualification/SD25-MANIFEST.json",
+    "assembly_revision": "1a0227faa61da36302f5e8ced62d89db041fa293",
+    "status": "draft_engineering_candidate_blocked"
+  },
+  "source_tests": {
+    "initialization": 8,
+    "runtime_verifier": 13,
+    "sd25_firmware": 5,
+    "status": "pass"
+  }
 }

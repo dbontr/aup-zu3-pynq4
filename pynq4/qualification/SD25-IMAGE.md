@@ -134,3 +134,20 @@ Retained UART captures:
 - HTTP and UIO probe: 538 bytes, 11 lines, SHA-256 `c3b0064f3bb8f6a9b4e41d462b90aca17d71d6e4446a871b192731ba035109a9`.
 
 The powered board still contains the earlier image, not the replacement. The root-only board verifier requires administrator authentication. DMA/IRQ qualification also requires the verified Vivado-built loopback BIT/HWH pair; the existing Tcl source is not evidence of a completed hardware build. No physical replacement-image test or release approval is claimed at this checkpoint.
+
+
+### Replacement archive and physical transfer checkpoint
+
+The replacement 8 GB archive passed XZ integrity verification and independent extraction with a complete byte comparison against the raw master. Both independent 4 GB raw assemblies passed static qualification and whole-image comparison.
+
+| Replacement artifact | Exact bytes | SHA-256 |
+|---|---:|---|
+| 8 GB raw | 10737418240 | `215a1b3a97a2780193beca594e208fc1d58880174af0555dd0df865ee744b69d` |
+| 8 GB XZ | 2125423304 | `a5339caa8e7375b6ac7f43866c27bc593729b6018b4364603330aeb1b1735b16` |
+| 4 GB raw | 8319401984 | `75faa8f0e4d11d9d67fd5557918479e698194fc95b648574f6abab2053725e60` |
+
+The 4 GB archive gate was not complete at this checkpoint. The current SD25 manifest identifies the replacement candidates; historical failed-image identities remain preserved in the predecessor manifest at `9e9709ef8811c523928782ddf4fec5ccc124aa66`.
+
+On 2026-12-06 UTC the original qualification card was reconnected. The reader enumerated with its recorded serial identity and exact capacity after an initial USB enumeration error; the two existing partition sizes matched the expanded board installation. The guarded flash preflight revalidated the original recovery backup checksum, the installed BOOT.BIN and resizefs.py digests, the persistent reader identity, removable/unmounted state, and the exact source blobs. Results: `RETURNED_BOARD_IMAGE_IDENTITY_PASS` and `FLASH_PREFLIGHT_PASS`. The canonical buffered flash utility independently verified the extracted replacement source digest and static image check. The 10 GiB write began at 00:42:56 UTC. At 00:44:34 UTC the complete input had been submitted to buffered writes, but the write flush and direct-I/O readback had not yet returned a pass. Do not remove or boot the card until the report contains both `WRITE_AND_FLUSH=PASS` and `MEDIA_VERIFICATION=PASS`, the matching raw digest, and the job exits zero. A separate post-reinsertion readback must pass before the first cold boot.
+
+Evidence: `board-20261205/swap-qualified-candidates-ce1dfcb/qualification.log`, `replacement-flash.log`, and `flash-reports/8GB-flash-buffered-20261206T004256Z.txt` in the same qualification directory. No release is approved.
