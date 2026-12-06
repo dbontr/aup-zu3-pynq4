@@ -7,7 +7,7 @@
   "release_approved": false,
   "qualification_date_utc": "2026-12-06",
   "assembly_revision": "ce1dfcb839df37950af2e20b5775bd4aea6c1a6f",
-  "evidence_revision": "17a1631f525fd7109f2a3044976591f9ae240dd2",
+  "evidence_revision": "dc0b65084a4e861adc1f88c872e05e82cdd1a8c5",
   "evidence_path": "SD25-IMAGE.md",
   "upstream_software_provenance": {
     "pynq_revision": "d90670c69f7b71ea1a5d23aaa3e0ec713ff5fa9f",
@@ -77,12 +77,17 @@
         "static_image": "pass",
         "independent_raw_assembly": "pass",
         "archive_integrity_and_independent_extraction": "pass",
-        "archive_derived_flash_and_full_readback": "in_progress",
+        "archive_derived_flash_and_full_readback": "pass",
         "post_reinsertion_readback": "not_tested",
         "pristine_first_boot": "not_tested",
         "first_boot_runtime": "not_tested",
         "physical_fpga_dma_irq_ddr_peripherals": "not_tested",
-        "independent_board": "not_tested"
+        "independent_board": "not_tested",
+        "flash_report": {
+          "filename": "8GB-flash-buffered-20261206T004256Z.txt",
+          "sha256": "4a5370b6128e2edf09982c07dc9c45f19a639f2ff088e874aeeaf4cdc1e2210e",
+          "completed_utc": "2026-12-06T00:55:33Z"
+        }
       }
     }
   ],
